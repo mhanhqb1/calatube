@@ -1,0 +1,1257 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CalaTube - Truyện Video Ngắn</title>
+<style>
+  :root {
+    --bg-primary: #080810;
+    --bg-secondary: #0f0f1a;
+    --bg-card: #12121f;
+    --bg-card-hover: #1a1a2e;
+    --accent: #7c3aed;
+    --accent-light: #a855f7;
+    --accent-glow: rgba(124, 58, 237, 0.4);
+    --pink: #ec4899;
+    --pink-glow: rgba(236, 72, 153, 0.3);
+    --text-primary: #f1f0ff;
+    --text-secondary: #9ca3af;
+    --text-muted: #6b7280;
+    --border: rgba(255,255,255,0.06);
+    --gradient-main: linear-gradient(135deg, #7c3aed, #ec4899);
+    --gradient-card: linear-gradient(180deg, transparent 40%, rgba(8,8,16,0.95) 100%);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    overflow-x: hidden;
+  }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg-primary); }
+  ::-webkit-scrollbar-thumb { background: var(--accent); border-radius: 3px; }
+
+  /* ===== NAVBAR ===== */
+  .navbar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    padding: 0 5%;
+    height: 64px;
+    display: flex; align-items: center; justify-content: space-between;
+    background: rgba(8,8,16,0.7);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+    transition: all 0.3s;
+  }
+
+  .logo {
+    font-size: 1.5rem; font-weight: 800; letter-spacing: -0.5px;
+    background: var(--gradient-main);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    cursor: pointer;
+  }
+
+  .nav-links {
+    display: flex; gap: 28px; list-style: none;
+  }
+
+  .nav-links a {
+    color: var(--text-secondary); text-decoration: none;
+    font-size: 0.9rem; font-weight: 500;
+    transition: color 0.2s;
+    cursor: pointer;
+  }
+
+  .nav-links a:hover, .nav-links a.active { color: var(--text-primary); }
+  .nav-links a.active { color: var(--accent-light); }
+
+  .nav-right {
+    display: flex; align-items: center; gap: 12px;
+  }
+
+  .search-box {
+    display: flex; align-items: center; gap: 8px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    padding: 8px 16px;
+    transition: all 0.3s;
+  }
+
+  .search-box:focus-within {
+    border-color: var(--accent);
+    background: rgba(124,58,237,0.1);
+    box-shadow: 0 0 0 3px var(--accent-glow);
+  }
+
+  .search-box input {
+    background: none; border: none; outline: none;
+    color: var(--text-primary); font-size: 0.875rem;
+    width: 180px;
+  }
+
+  .search-box svg { color: var(--text-muted); flex-shrink: 0; }
+
+  .btn-login {
+    padding: 8px 20px; border-radius: 24px;
+    background: var(--gradient-main);
+    color: white; font-size: 0.875rem; font-weight: 600;
+    border: none; cursor: pointer;
+    transition: opacity 0.2s, transform 0.2s;
+  }
+
+  .btn-login:hover { opacity: 0.9; transform: translateY(-1px); }
+
+  /* ===== HERO ===== */
+  .hero {
+    position: relative;
+    margin-top: 64px;
+    height: 580px;
+    overflow: hidden;
+    display: flex; align-items: flex-end;
+  }
+
+  .hero-bg {
+    position: absolute; inset: 0;
+    background: url('https://img.youtube.com/vi/dQw4w9WgXcQ/maxresdefault.jpg') center/cover;
+    filter: brightness(0.35);
+    transform: scale(1.05);
+    transition: transform 8s ease;
+  }
+
+  .hero:hover .hero-bg { transform: scale(1); }
+
+  .hero-overlay {
+    position: absolute; inset: 0;
+    background: linear-gradient(to right, rgba(8,8,16,0.9) 30%, transparent 70%),
+                linear-gradient(to top, rgba(8,8,16,1) 0%, transparent 60%);
+  }
+
+  .hero-content {
+    position: relative; z-index: 2;
+    padding: 0 5% 52px;
+    max-width: 600px;
+  }
+
+  .hero-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(124,58,237,0.2);
+    border: 1px solid rgba(124,58,237,0.4);
+    border-radius: 20px;
+    padding: 4px 12px;
+    font-size: 0.75rem; font-weight: 600; color: var(--accent-light);
+    margin-bottom: 14px;
+    text-transform: uppercase; letter-spacing: 0.5px;
+  }
+
+  .hero-badge::before {
+    content: '';
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--accent-light);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(1.3); }
+  }
+
+  .hero-title {
+    font-size: 2.8rem; font-weight: 800; line-height: 1.15;
+    margin-bottom: 12px;
+    text-shadow: 0 2px 20px rgba(0,0,0,0.5);
+  }
+
+  .hero-meta {
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 14px; color: var(--text-secondary); font-size: 0.875rem;
+  }
+
+  .hero-meta span { display: flex; align-items: center; gap: 4px; }
+
+  .genre-tag {
+    background: rgba(236,72,153,0.2);
+    border: 1px solid rgba(236,72,153,0.3);
+    color: #f472b6;
+    padding: 2px 10px; border-radius: 12px;
+    font-size: 0.75rem; font-weight: 600;
+  }
+
+  .hero-desc {
+    color: var(--text-secondary); font-size: 0.95rem; line-height: 1.6;
+    margin-bottom: 24px;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+
+  .hero-actions { display: flex; gap: 12px; }
+
+  .btn-primary {
+    display: flex; align-items: center; gap: 8px;
+    padding: 12px 28px; border-radius: 28px;
+    background: var(--gradient-main);
+    color: white; font-weight: 700; font-size: 0.95rem;
+    border: none; cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
+    box-shadow: 0 4px 20px var(--accent-glow);
+  }
+
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 30px var(--accent-glow);
+  }
+
+  .btn-secondary {
+    display: flex; align-items: center; gap: 8px;
+    padding: 12px 24px; border-radius: 28px;
+    background: rgba(255,255,255,0.1);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,0.15);
+    color: white; font-weight: 600; font-size: 0.95rem;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+
+  .btn-secondary:hover { background: rgba(255,255,255,0.18); }
+
+  /* HERO DOTS */
+  .hero-dots {
+    position: absolute; bottom: 20px; right: 5%;
+    display: flex; gap: 8px; z-index: 2;
+  }
+
+  .dot {
+    width: 8px; height: 8px; border-radius: 4px;
+    background: rgba(255,255,255,0.3); cursor: pointer;
+    transition: all 0.3s;
+  }
+
+  .dot.active { width: 24px; background: var(--accent-light); }
+
+  /* ===== SECTION ===== */
+  .section { padding: 40px 5% 8px; }
+
+  .section-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 20px;
+  }
+
+  .section-title {
+    font-size: 1.2rem; font-weight: 700;
+    display: flex; align-items: center; gap: 10px;
+  }
+
+  .section-title::before {
+    content: '';
+    display: block; width: 4px; height: 20px; border-radius: 2px;
+    background: var(--gradient-main);
+  }
+
+  .section-more {
+    color: var(--accent-light); font-size: 0.85rem; font-weight: 600;
+    cursor: pointer; text-decoration: none;
+    display: flex; align-items: center; gap: 4px;
+    transition: gap 0.2s;
+  }
+
+  .section-more:hover { gap: 8px; }
+
+  /* ===== CAROUSEL ===== */
+  .carousel-wrap { position: relative; }
+
+  .carousel {
+    display: flex; gap: 16px;
+    overflow-x: auto; padding-bottom: 8px;
+    scroll-snap-type: x mandatory;
+    -ms-overflow-style: none; scrollbar-width: none;
+  }
+
+  .carousel::-webkit-scrollbar { display: none; }
+
+  .carousel-btn {
+    position: absolute; top: 50%; transform: translateY(-50%);
+    width: 40px; height: 40px; border-radius: 50%;
+    background: rgba(15,15,26,0.9);
+    border: 1px solid var(--border);
+    color: white; font-size: 1rem;
+    cursor: pointer; z-index: 5;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s; backdrop-filter: blur(10px);
+    opacity: 0;
+  }
+
+  .carousel-wrap:hover .carousel-btn { opacity: 1; }
+  .carousel-btn:hover { background: var(--accent); border-color: var(--accent); }
+  .carousel-btn.prev { left: -14px; }
+  .carousel-btn.next { right: -14px; }
+
+  /* ===== VIDEO CARD ===== */
+  .video-card {
+    flex: 0 0 220px; scroll-snap-align: start;
+    cursor: pointer;
+    transition: transform 0.3s;
+  }
+
+  .video-card:hover { transform: translateY(-6px); }
+
+  .card-thumb {
+    position: relative; border-radius: 12px; overflow: hidden;
+    aspect-ratio: 9/14;
+    background: var(--bg-card);
+  }
+
+  .card-thumb img {
+    width: 100%; height: 100%; object-fit: cover;
+    transition: transform 0.4s;
+  }
+
+  .video-card:hover .card-thumb img { transform: scale(1.08); }
+
+  .card-overlay {
+    position: absolute; inset: 0;
+    background: var(--gradient-card);
+  }
+
+  .card-play {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+    width: 48px; height: 48px; border-radius: 50%;
+    background: rgba(124,58,237,0.85);
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; transition: opacity 0.3s, transform 0.3s;
+    backdrop-filter: blur(4px);
+    border: 2px solid rgba(255,255,255,0.3);
+  }
+
+  .video-card:hover .card-play { opacity: 1; transform: translate(-50%,-50%) scale(1.1); }
+
+  .card-badges {
+    position: absolute; top: 10px; left: 10px;
+    display: flex; flex-direction: column; gap: 5px;
+  }
+
+  .badge {
+    padding: 2px 8px; border-radius: 8px;
+    font-size: 0.68rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.3px;
+  }
+
+  .badge-new { background: var(--gradient-main); color: white; }
+  .badge-hot { background: linear-gradient(135deg,#f59e0b,#ef4444); color: white; }
+  .badge-ep { background: rgba(0,0,0,0.6); color: white; border: 1px solid rgba(255,255,255,0.15); backdrop-filter: blur(4px); }
+
+  .card-duration {
+    position: absolute; bottom: 10px; right: 10px;
+    background: rgba(0,0,0,0.7); color: white;
+    font-size: 0.72rem; font-weight: 600;
+    padding: 2px 7px; border-radius: 6px;
+    backdrop-filter: blur(4px);
+  }
+
+  .card-info { padding: 10px 2px 0; }
+
+  .card-genre {
+    font-size: 0.72rem; font-weight: 600; color: var(--accent-light);
+    text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;
+  }
+
+  .card-title {
+    font-size: 0.9rem; font-weight: 700; line-height: 1.35;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+
+  .card-meta {
+    margin-top: 5px;
+    display: flex; align-items: center; justify-content: space-between;
+    color: var(--text-muted); font-size: 0.75rem;
+  }
+
+  /* ===== SERIES CARD ===== */
+  .series-card {
+    flex: 0 0 280px; scroll-snap-align: start;
+    cursor: pointer; position: relative;
+  }
+
+  .series-thumb {
+    position: relative; border-radius: 14px; overflow: hidden;
+    aspect-ratio: 16/10;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+  }
+
+  .series-thumb img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.4s; }
+  .series-card:hover .series-thumb img { transform: scale(1.06); }
+
+  .series-overlay {
+    position: absolute; inset: 0;
+    background: linear-gradient(135deg, rgba(124,58,237,0.6), rgba(236,72,153,0.4));
+    opacity: 0; transition: opacity 0.3s;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  .series-card:hover .series-overlay { opacity: 1; }
+
+  .series-info {
+    padding: 12px 2px 0;
+  }
+
+  .series-title { font-size: 0.95rem; font-weight: 700; margin-bottom: 6px; }
+
+  .series-stats {
+    display: flex; gap: 12px; color: var(--text-muted); font-size: 0.78rem;
+  }
+
+  .series-stats span { display: flex; align-items: center; gap: 4px; }
+
+  .status-badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 8px; border-radius: 8px;
+    font-size: 0.68rem; font-weight: 700;
+  }
+
+  .status-ongoing {
+    background: rgba(34,197,94,0.15);
+    border: 1px solid rgba(34,197,94,0.3);
+    color: #4ade80;
+  }
+
+  .status-complete {
+    background: rgba(99,102,241,0.15);
+    border: 1px solid rgba(99,102,241,0.3);
+    color: #818cf8;
+  }
+
+  /* ===== GENRE PILLS ===== */
+  .genre-row {
+    display: flex; gap: 10px; flex-wrap: wrap;
+    padding: 20px 5%;
+  }
+
+  .genre-pill {
+    padding: 8px 18px; border-radius: 24px;
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    font-size: 0.85rem; font-weight: 600; cursor: pointer;
+    transition: all 0.2s; white-space: nowrap;
+  }
+
+  .genre-pill:hover { border-color: var(--accent); color: var(--accent-light); background: rgba(124,58,237,0.1); }
+
+  .genre-pill.active {
+    background: var(--gradient-main);
+    border-color: transparent; color: white;
+    box-shadow: 0 4px 15px var(--accent-glow);
+  }
+
+  /* ===== TOP CHART ===== */
+  .top-list { display: flex; flex-direction: column; gap: 4px; }
+
+  .top-item {
+    display: flex; align-items: center; gap: 14px;
+    padding: 10px 14px; border-radius: 12px;
+    cursor: pointer; transition: background 0.2s;
+  }
+
+  .top-item:hover { background: var(--bg-card-hover); }
+
+  .top-rank {
+    font-size: 1.4rem; font-weight: 900; min-width: 36px; text-align: center;
+    line-height: 1;
+  }
+
+  .rank-1 { background: linear-gradient(135deg,#f59e0b,#ef4444); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .rank-2 { background: linear-gradient(135deg,#9ca3af,#d1d5db); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .rank-3 { background: linear-gradient(135deg,#92400e,#d97706); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .rank-other { color: var(--text-muted); font-size: 1rem; }
+
+  .top-thumb {
+    width: 60px; height: 80px; border-radius: 8px; object-fit: cover; flex-shrink: 0;
+  }
+
+  .top-info { flex: 1; min-width: 0; }
+  .top-title { font-size: 0.875rem; font-weight: 700; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .top-sub { font-size: 0.75rem; color: var(--text-muted); }
+
+  /* ===== GRID LAYOUT ===== */
+  .two-col { display: grid; grid-template-columns: 1fr 300px; gap: 32px; padding: 0 5% 40px; }
+  .col-left {}
+  .col-right {}
+  .sidebar-title { font-size: 1rem; font-weight: 700; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+  .sidebar-title::before { content: ''; width: 3px; height: 16px; border-radius: 2px; background: var(--gradient-main); display: block; }
+
+  /* ===== VIDEO PAGE ===== */
+  #videoPage { display: none; }
+
+  .video-page-wrap {
+    margin-top: 64px;
+    padding: 24px 5%;
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    gap: 24px;
+  }
+
+  .player-box { position: relative; }
+
+  .iframe-wrap {
+    position: relative;
+    padding-bottom: 56.25%;
+    border-radius: 16px; overflow: hidden;
+    background: #000;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+  }
+
+  .iframe-wrap iframe {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    border: none;
+  }
+
+  .video-info { padding: 20px 0; }
+
+  .video-page-title {
+    font-size: 1.4rem; font-weight: 800; line-height: 1.3;
+    margin-bottom: 12px;
+  }
+
+  .video-page-meta {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
+    margin-bottom: 16px; padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .view-count { color: var(--text-muted); font-size: 0.85rem; display: flex; align-items: center; gap: 5px; }
+
+  .action-btns { display: flex; gap: 10px; margin-left: auto; }
+
+  .action-btn {
+    display: flex; align-items: center; gap: 6px;
+    padding: 8px 16px; border-radius: 24px;
+    background: var(--bg-card); border: 1px solid var(--border);
+    color: var(--text-secondary); font-size: 0.82rem; font-weight: 600;
+    cursor: pointer; transition: all 0.2s;
+  }
+
+  .action-btn:hover { border-color: var(--accent); color: var(--accent-light); background: rgba(124,58,237,0.1); }
+  .action-btn.liked { background: rgba(236,72,153,0.1); border-color: var(--pink); color: var(--pink); }
+
+  .series-nav {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 14px 18px; border-radius: 14px;
+    background: var(--bg-card); border: 1px solid var(--border);
+    margin-bottom: 16px;
+  }
+
+  .series-nav-info { font-size: 0.85rem; }
+  .series-nav-info strong { color: var(--accent-light); }
+  .series-nav-info p { color: var(--text-muted); font-size: 0.78rem; margin-top: 2px; }
+
+  .nav-arrows { display: flex; gap: 8px; }
+
+  .nav-arrow {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: rgba(255,255,255,0.07); border: 1px solid var(--border);
+    color: white; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s; font-size: 0.9rem;
+  }
+
+  .nav-arrow:hover { background: var(--accent); border-color: var(--accent); }
+  .nav-arrow:disabled { opacity: 0.3; cursor: not-allowed; }
+
+  .video-desc {
+    font-size: 0.875rem; color: var(--text-secondary); line-height: 1.7;
+    padding: 14px 0;
+  }
+
+  .video-tags { display: flex; gap: 8px; flex-wrap: wrap; padding-top: 12px; }
+
+  .tag {
+    padding: 4px 12px; border-radius: 20px;
+    background: rgba(124,58,237,0.1); border: 1px solid rgba(124,58,237,0.2);
+    color: var(--accent-light); font-size: 0.78rem; font-weight: 600;
+    cursor: pointer; transition: all 0.2s;
+  }
+
+  .tag:hover { background: rgba(124,58,237,0.2); }
+
+  /* PLAYLIST */
+  .playlist {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: 16px; overflow: hidden;
+  }
+
+  .playlist-header {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+    font-weight: 700; font-size: 0.9rem;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+
+  .playlist-progress {
+    font-size: 0.75rem; color: var(--accent-light); font-weight: 600;
+  }
+
+  .playlist-list {
+    max-height: 400px; overflow-y: auto;
+  }
+
+  .playlist-item {
+    display: flex; gap: 10px; padding: 10px 14px;
+    cursor: pointer; transition: background 0.2s;
+    position: relative;
+  }
+
+  .playlist-item:hover { background: rgba(255,255,255,0.04); }
+  .playlist-item.active { background: rgba(124,58,237,0.12); }
+
+  .playlist-item.active::before {
+    content: '';
+    position: absolute; left: 0; top: 0; bottom: 0;
+    width: 3px; background: var(--gradient-main); border-radius: 0 2px 2px 0;
+  }
+
+  .playlist-thumb {
+    width: 70px; height: 48px; border-radius: 8px; object-fit: cover; flex-shrink: 0;
+  }
+
+  .playlist-info { flex: 1; min-width: 0; }
+  .playlist-ep { font-size: 0.72rem; color: var(--accent-light); font-weight: 600; margin-bottom: 2px; }
+  .playlist-title { font-size: 0.82rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .playlist-dur { font-size: 0.72rem; color: var(--text-muted); margin-top: 3px; }
+
+  /* RELATED */
+  .related-title { font-size: 1rem; font-weight: 700; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+  .related-title::before { content: ''; width: 3px; height: 16px; border-radius: 2px; background: var(--gradient-main); display: block; }
+
+  .related-list { display: flex; flex-direction: column; gap: 10px; }
+
+  .related-item {
+    display: flex; gap: 10px; cursor: pointer;
+    border-radius: 12px; padding: 8px;
+    transition: background 0.2s;
+  }
+
+  .related-item:hover { background: var(--bg-card); }
+
+  .related-thumb {
+    width: 100px; height: 68px; border-radius: 8px; object-fit: cover; flex-shrink: 0;
+  }
+
+  .related-info { flex: 1; min-width: 0; }
+  .related-genre { font-size: 0.7rem; color: var(--accent-light); font-weight: 600; margin-bottom: 3px; }
+  .related-name { font-size: 0.82rem; font-weight: 700; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .related-meta { font-size: 0.72rem; color: var(--text-muted); margin-top: 4px; }
+
+  /* ===== FOOTER ===== */
+  footer {
+    background: var(--bg-secondary);
+    border-top: 1px solid var(--border);
+    padding: 40px 5% 24px;
+    margin-top: 40px;
+  }
+
+  .footer-grid {
+    display: grid; grid-template-columns: 2fr 1fr 1fr 1fr;
+    gap: 40px; margin-bottom: 32px;
+  }
+
+  .footer-brand p { color: var(--text-muted); font-size: 0.875rem; line-height: 1.6; margin-top: 10px; }
+
+  .footer-col h4 { font-size: 0.875rem; font-weight: 700; margin-bottom: 14px; }
+
+  .footer-col ul { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+
+  .footer-col a { color: var(--text-muted); text-decoration: none; font-size: 0.85rem; transition: color 0.2s; cursor: pointer; }
+  .footer-col a:hover { color: var(--accent-light); }
+
+  .footer-bottom {
+    border-top: 1px solid var(--border);
+    padding-top: 20px;
+    display: flex; align-items: center; justify-content: space-between;
+    color: var(--text-muted); font-size: 0.8rem;
+  }
+
+  /* ===== ANIMATIONS ===== */
+  @keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .fade-in { animation: fadeInUp 0.5s ease forwards; }
+
+  /* ===== GLOW EFFECTS ===== */
+  .glow-accent {
+    box-shadow: 0 0 30px var(--accent-glow);
+  }
+
+  /* Loading skeleton */
+  @keyframes shimmer {
+    0% { background-position: -200% 0; }
+    100% { background-position: 200% 0; }
+  }
+
+  /* Progress bar */
+  .progress-bar {
+    height: 3px; border-radius: 2px;
+    background: var(--bg-card);
+    margin-top: 4px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: var(--gradient-main);
+    border-radius: 2px;
+  }
+
+  /* Notification dot */
+  .notif-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--pink);
+    position: absolute; top: -2px; right: -2px;
+  }
+
+  /* ===== RESPONSIVE ===== */
+  @media (max-width: 900px) {
+    .two-col, .video-page-wrap { grid-template-columns: 1fr; }
+    .footer-grid { grid-template-columns: 1fr 1fr; }
+    .nav-links { display: none; }
+    .hero-title { font-size: 1.8rem; }
+    .hero { height: 440px; }
+  }
+
+  /* ===== TOAST ===== */
+  .toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px);
+    background: var(--bg-card-hover); border: 1px solid var(--border);
+    backdrop-filter: blur(20px);
+    padding: 12px 24px; border-radius: 32px;
+    font-size: 0.875rem; font-weight: 600;
+    z-index: 999; transition: transform 0.4s cubic-bezier(0.34,1.56,0.64,1);
+    display: flex; align-items: center; gap: 8px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+  }
+
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* ===== PAGE TRANSITION ===== */
+  .page { transition: opacity 0.3s; }
+  .page.hidden { opacity: 0; pointer-events: none; }
+</style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar">
+  <div class="logo" onclick="showHome()">CalaTube</div>
+  <ul class="nav-links">
+    <li><a class="active" onclick="showHome()">Trang chủ</a></li>
+    <li><a>Series</a></li>
+    <li><a>Thể loại</a></li>
+    <li><a>Bảng xếp hạng</a></li>
+    <li><a>Mới cập nhật</a></li>
+  </ul>
+  <div class="nav-right">
+    <div class="search-box">
+      <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+      </svg>
+      <input type="text" placeholder="Tìm truyện, series...">
+    </div>
+    <button class="btn-login">Đăng nhập</button>
+  </div>
+</nav>
+
+<!-- ===== HOME PAGE ===== -->
+<div id="homePage">
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-bg" style="background-image: url('https://img.youtube.com/vi/jNQXAC9IVRw/maxresdefault.jpg')"></div>
+    <div class="hero-overlay"></div>
+    <div class="hero-content fade-in">
+      <div class="hero-badge">Nổi bật tuần này</div>
+      <h1 class="hero-title">Yêu Nhầm Soái Ca<br>Phòng Bên</h1>
+      <div class="hero-meta">
+        <span class="genre-tag">Tình cảm</span>
+        <span>
+          <svg width="12" height="12" fill="currentColor" viewBox="0 0 20 20"><path d="M10 12a2 2 0 100-4 2 2 0 000 4z"/><path fill-rule="evenodd" d="M.458 10C1.732 5.943 5.522 3 10 3s8.268 2.943 9.542 7c-1.274 4.057-5.064 7-9.542 7S1.732 14.057.458 10zM14 10a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+          2.4M lượt xem
+        </span>
+        <span>
+          <svg width="12" height="12" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z"/></svg>
+          24 tập • Hoàn thành
+        </span>
+      </div>
+      <p class="hero-desc">Câu chuyện tình yêu hài hước và lãng mạn giữa cô gái vụng về và chàng soái ca lạnh lùng sống cùng chung cư. Mỗi ngày là một cuộc phiêu lưu mới...</p>
+      <div class="hero-actions">
+        <button class="btn-primary" onclick="showVideo()">
+          <svg width="16" height="16" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z"/></svg>
+          Xem ngay • Tập 1
+        </button>
+        <button class="btn-secondary">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/></svg>
+          Lưu series
+        </button>
+      </div>
+    </div>
+    <div class="hero-dots">
+      <div class="dot active"></div>
+      <div class="dot"></div>
+      <div class="dot"></div>
+      <div class="dot"></div>
+    </div>
+  </section>
+
+  <!-- GENRE PILLS -->
+  <div class="genre-row">
+    <div class="genre-pill active">Tất cả</div>
+    <div class="genre-pill">❤️ Tình cảm</div>
+    <div class="genre-pill">👻 Kinh dị</div>
+    <div class="genre-pill">⚔️ Cổ trang</div>
+    <div class="genre-pill">😂 Hài hước</div>
+    <div class="genre-pill">🔍 Trinh thám</div>
+    <div class="genre-pill">💼 Đô thị</div>
+    <div class="genre-pill">🎭 Drama</div>
+    <div class="genre-pill">🌸 Thanh xuân</div>
+  </div>
+
+  <!-- VIDEO MỚI NHẤT -->
+  <section class="section">
+    <div class="section-header">
+      <h2 class="section-title">🔥 Video mới nhất</h2>
+      <a class="section-more">Xem tất cả →</a>
+    </div>
+    <div class="carousel-wrap">
+      <button class="carousel-btn prev" onclick="scroll(this,-1)">‹</button>
+      <div class="carousel" id="newVideos">
+        <!-- Cards generated by JS -->
+      </div>
+      <button class="carousel-btn next" onclick="scroll(this,1)">›</button>
+    </div>
+  </section>
+
+  <!-- TWO COLUMN -->
+  <div class="two-col" style="margin-top:32px;">
+    <div class="col-left">
+      <!-- SERIES NỔI BẬT -->
+      <section class="section" style="padding-left:0;padding-right:0;">
+        <div class="section-header">
+          <h2 class="section-title">📚 Series đang hot</h2>
+          <a class="section-more">Xem tất cả →</a>
+        </div>
+        <div class="carousel-wrap">
+          <div class="carousel" id="seriesList">
+            <!-- Series cards -->
+          </div>
+        </div>
+      </section>
+
+      <!-- VIDEO XEM NHIỀU -->
+      <section class="section" style="padding-left:0;padding-right:0;margin-top:8px;">
+        <div class="section-header">
+          <h2 class="section-title">👁 Xem nhiều nhất</h2>
+          <a class="section-more">Xem tất cả →</a>
+        </div>
+        <div class="carousel-wrap">
+          <div class="carousel" id="topVideos">
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="col-right">
+      <!-- BẢNG XẾP HẠNG -->
+      <div class="sidebar-title">🏆 Bảng xếp hạng tuần</div>
+      <div class="top-list" id="topChart"></div>
+    </div>
+  </div>
+
+</div><!-- end homePage -->
+
+<!-- ===== VIDEO PAGE ===== -->
+<div id="videoPage">
+  <div class="video-page-wrap">
+    <!-- LEFT: PLAYER + INFO -->
+    <div class="player-box">
+      <!-- Iframe Player -->
+      <div class="iframe-wrap">
+        <iframe
+          src="https://www.youtube-nocookie.com/embed/jNQXAC9IVRw?rel=0&modestbranding=1&autoplay=0"
+          allowfullscreen
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture">
+        </iframe>
+      </div>
+
+      <!-- Series Navigation -->
+      <div class="series-nav" style="margin-top:16px;">
+        <div class="series-nav-info">
+          <strong>Yêu Nhầm Soái Ca Phòng Bên</strong>
+          <p>Tập 3 / 24 • Còn 21 tập</p>
+        </div>
+        <div class="nav-arrows">
+          <button class="nav-arrow" disabled title="Tập trước">‹</button>
+          <button class="nav-arrow" title="Tập sau" onclick="showToast('Chuyển sang tập 4')">›</button>
+        </div>
+      </div>
+
+      <!-- Video Info -->
+      <div class="video-info">
+        <h1 class="video-page-title">Tập 3: Cuộc Gặp Gỡ Định Mệnh Trên Thang Máy</h1>
+        <div class="video-page-meta">
+          <span class="genre-tag">Tình cảm</span>
+          <div class="view-count">
+            <svg width="14" height="14" fill="currentColor" viewBox="0 0 20 20"><path d="M10 12a2 2 0 100-4 2 2 0 000 4z"/><path fill-rule="evenodd" d="M.458 10C1.732 5.943 5.522 3 10 3s8.268 2.943 9.542 7c-1.274 4.057-5.064 7-9.542 7S1.732 14.057.458 10zM14 10a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+            342K lượt xem
+          </div>
+          <div class="view-count">
+            <svg width="14" height="14" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z"/></svg>
+            15:30
+          </div>
+          <div class="action-btns">
+            <button class="action-btn" id="likeBtn" onclick="toggleLike()">
+              <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+              Yêu thích
+            </button>
+            <button class="action-btn" onclick="showToast('Đã sao chép link chia sẻ!')">
+              <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+              Chia sẻ
+            </button>
+          </div>
+        </div>
+
+        <p class="video-desc">
+          Sau chuỗi ngày vụng về gây rắc rối, Minh Châu lại vô tình kẹt thang máy cùng Tuấn Kiệt — chàng soái ca lạnh lùng mà cô đã nghe tiếng bao lâu. Trong 30 phút chờ đợi, hai người lần đầu tiên thực sự nhìn thấy nhau...
+        </p>
+
+        <div class="video-tags">
+          <span class="tag">#tinhcam</span>
+          <span class="tag">#romcom</span>
+          <span class="tag">#soaica</span>
+          <span class="tag">#chungcu</span>
+          <span class="tag">#haihuoc</span>
+        </div>
+      </div>
+
+      <!-- RELATED VIDEOS -->
+      <div style="margin-top: 24px;">
+        <div class="related-title">Có thể bạn thích</div>
+        <div class="related-list" id="relatedList"></div>
+      </div>
+    </div>
+
+    <!-- RIGHT: PLAYLIST -->
+    <div>
+      <div class="playlist">
+        <div class="playlist-header">
+          <span>📋 Danh sách tập</span>
+          <span class="playlist-progress">3 / 24</span>
+        </div>
+        <div class="playlist-list" id="playlistItems"></div>
+      </div>
+    </div>
+  </div>
+</div><!-- end videoPage -->
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-grid">
+    <div class="footer-brand">
+      <div class="logo" style="font-size:1.3rem;">CalaTube</div>
+      <p>Nền tảng xem truyện video ngắn hàng đầu. Tổng hợp hàng nghìn video truyện hay từ YouTube, phân loại rõ ràng theo thể loại và series.</p>
+    </div>
+    <div class="footer-col">
+      <h4>Khám phá</h4>
+      <ul>
+        <li><a>Trang chủ</a></li>
+        <li><a>Series mới</a></li>
+        <li><a>Bảng xếp hạng</a></li>
+        <li><a>Đã hoàn thành</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h4>Thể loại</h4>
+      <ul>
+        <li><a>Tình cảm</a></li>
+        <li><a>Kinh dị</a></li>
+        <li><a>Cổ trang</a></li>
+        <li><a>Hài hước</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h4>Hỗ trợ</h4>
+      <ul>
+        <li><a>Giới thiệu</a></li>
+        <li><a>Liên hệ</a></li>
+        <li><a>Chính sách</a></li>
+        <li><a>Đề xuất video</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>© 2025 CalaTube. Tất cả video thuộc bản quyền kênh gốc trên YouTube.</span>
+    <span>Made with ❤️ in Vietnam</span>
+  </div>
+</footer>
+
+<!-- TOAST -->
+<div class="toast" id="toast">
+  <svg width="16" height="16" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"/></svg>
+  <span id="toastMsg"></span>
+</div>
+
+<script>
+// ===== DATA =====
+const videoData = [
+  { id:'jNQXAC9IVRw', title:'Yêu Nhầm Soái Ca Phòng Bên - Tập 1', genre:'Tình cảm', ep:'Tập 1/24', views:'1.2M', duration:'12:45', badge:'hot' },
+  { id:'dQw4w9WgXcQ', title:'Đêm Cuối Cùng Bên Anh', genre:'Drama', ep:'Full', views:'890K', duration:'18:20', badge:'new' },
+  { id:'9bZkp7q19f0', title:'Bẫy Ngọt Ngào - Tập 5', genre:'Trinh thám', ep:'Tập 5/12', views:'456K', duration:'15:10', badge:'' },
+  { id:'kJQP7kiw5Fk', title:'Cô Gái Từ Quá Khứ', genre:'Cổ trang', ep:'Tập 2/8', views:'234K', duration:'22:30', badge:'new' },
+  { id:'RgKAFK5djSk', title:'Anh Chỉ Cần Em Thôi', genre:'Tình cảm', ep:'Full', views:'3.1M', duration:'14:55', badge:'hot' },
+  { id:'hT_nvWreIhg', title:'Bức Thư Bí Ẩn - Tập 3', genre:'Kinh dị', ep:'Tập 3/6', views:'178K', duration:'20:15', badge:'' },
+  { id:'OPf0YbXqDm0', title:'Ngày Em Trở Về', genre:'Thanh xuân', ep:'Full', views:'567K', duration:'16:40', badge:'new' },
+  { id:'pRpeEdMmmQ0', title:'Tình Yêu Không Biên Giới', genre:'Tình cảm', ep:'Tập 8/20', views:'892K', duration:'13:25', badge:'' },
+];
+
+const seriesData = [
+  { id:'s1', title:'Yêu Nhầm Soái Ca Phòng Bên', genre:'Tình cảm', eps:24, status:'complete', views:'2.4M', yt:'jNQXAC9IVRw' },
+  { id:'s2', title:'Bẫy Ngọt Ngào', genre:'Trinh thám', eps:12, status:'ongoing', views:'1.1M', yt:'9bZkp7q19f0' },
+  { id:'s3', title:'Cô Gái Từ Quá Khứ', genre:'Cổ trang', eps:8, status:'complete', views:'780K', yt:'kJQP7kiw5Fk' },
+  { id:'s4', title:'Đêm Định Mệnh', genre:'Kinh dị', eps:6, status:'ongoing', views:'456K', yt:'dQw4w9WgXcQ' },
+  { id:'s5', title:'Tình Yêu Không Biên Giới', genre:'Tình cảm', eps:20, status:'ongoing', views:'1.8M', yt:'pRpeEdMmmQ0' },
+];
+
+const topData = [
+  { title:'Anh Chỉ Cần Em Thôi', genre:'Tình cảm', views:'3.1M', yt:'RgKAFK5djSk' },
+  { title:'Yêu Nhầm Soái Ca Phòng Bên', genre:'Romance', views:'2.4M', yt:'jNQXAC9IVRw' },
+  { title:'Tình Yêu Không Biên Giới', genre:'Tình cảm', views:'1.8M', yt:'pRpeEdMmmQ0' },
+  { title:'Bẫy Ngọt Ngào', genre:'Trinh thám', views:'1.1M', yt:'9bZkp7q19f0' },
+  { title:'Ngày Em Trở Về', genre:'Thanh xuân', views:'567K', yt:'OPf0YbXqDm0' },
+  { title:'Đêm Cuối Cùng Bên Anh', genre:'Drama', views:'890K', yt:'dQw4w9WgXcQ' },
+  { title:'Cô Gái Từ Quá Khứ', genre:'Cổ trang', views:'780K', yt:'kJQP7kiw5Fk' },
+];
+
+const relatedData = [
+  { title:'Anh Chỉ Cần Em Thôi', genre:'Tình cảm', views:'3.1M', dur:'14:55', yt:'RgKAFK5djSk' },
+  { title:'Đêm Cuối Cùng Bên Anh', genre:'Drama', views:'890K', dur:'18:20', yt:'dQw4w9WgXcQ' },
+  { title:'Ngày Em Trở Về', genre:'Thanh xuân', views:'567K', dur:'16:40', yt:'OPf0YbXqDm0' },
+  { title:'Tình Yêu Không Biên Giới', genre:'Tình cảm', views:'1.8M', dur:'13:25', yt:'pRpeEdMmmQ0' },
+];
+
+const playlistEps = [
+  { ep:1, title:'Người Hàng Xóm Bí Ẩn', dur:'12:45' },
+  { ep:2, title:'Cuộc Chiến Bãi Đỗ Xe', dur:'14:20' },
+  { ep:3, title:'Cuộc Gặp Gỡ Định Mệnh Trên Thang Máy', dur:'15:30', current:true },
+  { ep:4, title:'Bữa Tối Vô Tình', dur:'13:10' },
+  { ep:5, title:'Bí Mật Bị Tiết Lộ', dur:'16:45' },
+  { ep:6, title:'Ngày Mưa Đầu Tiên', dur:'12:55' },
+  { ep:7, title:'Khoảnh Khắc Không Ngờ Tới', dur:'15:20' },
+  { ep:8, title:'Ranh Giới Mờ Nhạt', dur:'14:40' },
+];
+
+// ===== RENDER FUNCTIONS =====
+function ytThumb(id, q='mqdefault') {
+  return `https://img.youtube.com/vi/${id}/${q}.jpg`;
+}
+
+function renderVideoCard(v, onclick='showVideo()') {
+  const badge = v.badge === 'hot' ? `<span class="badge badge-hot">🔥 Hot</span>`
+    : v.badge === 'new' ? `<span class="badge badge-new">NEW</span>` : '';
+  return `
+  <div class="video-card" onclick="${onclick}">
+    <div class="card-thumb">
+      <img src="${ytThumb(v.id)}" alt="${v.title}" loading="lazy" onerror="this.src='https://placehold.co/220x308/12121f/7c3aed?text=Video'">
+      <div class="card-overlay"></div>
+      <div class="card-play">
+        <svg width="18" height="18" fill="white" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z"/></svg>
+      </div>
+      <div class="card-badges">
+        ${badge}
+        ${v.ep ? `<span class="badge badge-ep">${v.ep}</span>` : ''}
+      </div>
+      <span class="card-duration">${v.duration}</span>
+    </div>
+    <div class="card-info">
+      <div class="card-genre">${v.genre}</div>
+      <div class="card-title">${v.title}</div>
+      <div class="card-meta">
+        <span>👁 ${v.views}</span>
+        <span style="color:var(--accent-light)">▶</span>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderSeriesCard(s) {
+  const statusClass = s.status === 'ongoing' ? 'status-ongoing' : 'status-complete';
+  const statusText = s.status === 'ongoing' ? '🟢 Đang chiếu' : '✅ Hoàn thành';
+  return `
+  <div class="series-card" onclick="showVideo()">
+    <div class="series-thumb">
+      <img src="${ytThumb(s.yt, 'mqdefault')}" alt="${s.title}" onerror="this.src='https://placehold.co/280x175/12121f/7c3aed?text=Series'">
+      <div class="series-overlay">
+        <div style="color:white;font-size:2.5rem;">▶</div>
+      </div>
+    </div>
+    <div class="series-info">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+        <span class="genre-tag">${s.genre}</span>
+        <span class="status-badge ${statusClass}">${statusText}</span>
+      </div>
+      <div class="series-title">${s.title}</div>
+      <div class="series-stats">
+        <span>📺 ${s.eps} tập</span>
+        <span>👁 ${s.views}</span>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderTopChart() {
+  const el = document.getElementById('topChart');
+  el.innerHTML = topData.map((v, i) => {
+    const rankClass = i === 0 ? 'rank-1' : i === 1 ? 'rank-2' : i === 2 ? 'rank-3' : 'rank-other';
+    return `
+    <div class="top-item" onclick="showVideo()">
+      <div class="top-rank ${rankClass}">${i+1}</div>
+      <img class="top-thumb" src="${ytThumb(v.yt)}" alt="${v.title}" onerror="this.src='https://placehold.co/60x80/12121f/7c3aed?text=${i+1}'">
+      <div class="top-info">
+        <div class="top-title">${v.title}</div>
+        <div class="top-sub">${v.genre} • 👁 ${v.views}</div>
+        <div class="progress-bar"><div class="progress-fill" style="width:${Math.max(20,100 - i*13)}%"></div></div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderRelated() {
+  const el = document.getElementById('relatedList');
+  el.innerHTML = relatedData.map(v => `
+  <div class="related-item" onclick="showToast('Đang tải video...')">
+    <img class="related-thumb" src="${ytThumb(v.yt)}" alt="${v.title}" onerror="this.src='https://placehold.co/100x68/12121f/7c3aed?text=Video'">
+    <div class="related-info">
+      <div class="related-genre">${v.genre}</div>
+      <div class="related-name">${v.title}</div>
+      <div class="related-meta">👁 ${v.views} • ⏱ ${v.dur}</div>
+    </div>
+  </div>`).join('');
+}
+
+function renderPlaylist() {
+  const el = document.getElementById('playlistItems');
+  el.innerHTML = playlistEps.map(e => `
+  <div class="playlist-item ${e.current ? 'active' : ''}" onclick="showToast('Chuyển sang tập ${e.ep}')">
+    <img class="playlist-thumb" src="${ytThumb('jNQXAC9IVRw')}" alt="Tập ${e.ep}" onerror="this.src='https://placehold.co/70x48/12121f/7c3aed?text=${e.ep}'">
+    <div class="playlist-info">
+      <div class="playlist-ep">Tập ${e.ep}${e.current ? ' • Đang xem' : ''}</div>
+      <div class="playlist-title">${e.title}</div>
+      <div class="playlist-dur">⏱ ${e.dur}</div>
+    </div>
+  </div>`).join('');
+}
+
+// ===== INIT =====
+function init() {
+  const newVideosEl = document.getElementById('newVideos');
+  newVideosEl.innerHTML = videoData.map(v => renderVideoCard(v)).join('');
+
+  const topVideosEl = document.getElementById('topVideos');
+  topVideosEl.innerHTML = [...videoData].sort(() => Math.random()-0.5).map(v => renderVideoCard(v)).join('');
+
+  const seriesEl = document.getElementById('seriesList');
+  seriesEl.innerHTML = seriesData.map(s => renderSeriesCard(s)).join('');
+
+  renderTopChart();
+  renderRelated();
+  renderPlaylist();
+}
+
+// ===== PAGE NAVIGATION =====
+function showHome() {
+  document.getElementById('homePage').style.display = 'block';
+  document.getElementById('videoPage').style.display = 'none';
+  window.scrollTo({top: 0, behavior: 'smooth'});
+}
+
+function showVideo() {
+  document.getElementById('homePage').style.display = 'none';
+  document.getElementById('videoPage').style.display = 'block';
+  window.scrollTo({top: 0, behavior: 'smooth'});
+}
+
+// ===== INTERACTIONS =====
+function toggleLike() {
+  const btn = document.getElementById('likeBtn');
+  btn.classList.toggle('liked');
+  if (btn.classList.contains('liked')) {
+    btn.innerHTML = `<svg width="14" height="14" fill="currentColor" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg> Đã thích`;
+    showToast('Đã thêm vào yêu thích ❤️');
+  } else {
+    btn.innerHTML = `<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg> Yêu thích`;
+    showToast('Đã bỏ yêu thích');
+  }
+}
+
+let toastTimeout;
+function showToast(msg) {
+  const toast = document.getElementById('toast');
+  document.getElementById('toastMsg').textContent = msg;
+  toast.classList.add('show');
+  clearTimeout(toastTimeout);
+  toastTimeout = setTimeout(() => toast.classList.remove('show'), 2500);
+}
+
+// Carousel scroll
+function scroll(btn, dir) {
+  const carousel = btn.parentElement.querySelector('.carousel');
+  carousel.scrollBy({ left: dir * 500, behavior: 'smooth' });
+}
+
+// Hero dot rotation
+let heroIndex = 0;
+const heroImages = [
+  'https://img.youtube.com/vi/jNQXAC9IVRw/maxresdefault.jpg',
+  'https://img.youtube.com/vi/RgKAFK5djSk/maxresdefault.jpg',
+  'https://img.youtube.com/vi/9bZkp7q19f0/maxresdefault.jpg',
+  'https://img.youtube.com/vi/dQw4w9WgXcQ/maxresdefault.jpg',
+];
+const dots = document.querySelectorAll('.dot');
+
+setInterval(() => {
+  heroIndex = (heroIndex + 1) % dots.length;
+  dots.forEach((d,i) => d.classList.toggle('active', i === heroIndex));
+  document.querySelector('.hero-bg').style.backgroundImage = `url('${heroImages[heroIndex]}')`;
+}, 4000);
+
+dots.forEach((dot, i) => {
+  dot.addEventListener('click', () => {
+    heroIndex = i;
+    dots.forEach((d,j) => d.classList.toggle('active', j === i));
+    document.querySelector('.hero-bg').style.backgroundImage = `url('${heroImages[i]}')`;
+  });
+});
+
+// Genre pills
+document.querySelectorAll('.genre-pill').forEach(pill => {
+  pill.addEventListener('click', () => {
+    document.querySelectorAll('.genre-pill').forEach(p => p.classList.remove('active'));
+    pill.classList.add('active');
+  });
+});
+
+// Search
+document.querySelector('.search-box input').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.value.trim()) {
+    showToast(`Tìm kiếm: "${e.target.value.trim()}"`);
+  }
+});
+
+init();
+</script>
+</body>
+</html>
