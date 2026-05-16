@@ -2,18 +2,15 @@
   "name": "calatube",
   "private": true,
   "version": "0.0.1",
-  "engines": {
-    "node": ">=20",
-    "pnpm": ">=9"
-  },
   "scripts": {
-    "dev": "pnpm --parallel --filter './apps/*' dev",
-    "build": "pnpm --filter './packages/*' build && pnpm --filter './apps/*' build",
-    "db:push": "pnpm --filter @calatube/db push",
-    "db:studio": "pnpm --filter @calatube/db studio",
-    "db:seed": "pnpm --filter @calatube/db seed"
+    "dev": "concurrently \"pnpm --filter @calatube/api dev\" \"pnpm --filter @calatube/web dev\"",
+    "build": "pnpm --filter @calatube/db build && pnpm --filter @calatube/api build && pnpm --filter @calatube/web build",
+    "db:push": "pnpm --filter @calatube/db db:push",
+    "db:studio": "pnpm --filter @calatube/db db:studio",
+    "db:seed": "pnpm --filter @calatube/db db:seed"
   },
   "devDependencies": {
-    "typescript": "^5.5.4"
+    "concurrently": "^9.1.0",
+    "typescript": "^5.7.2"
   }
 }

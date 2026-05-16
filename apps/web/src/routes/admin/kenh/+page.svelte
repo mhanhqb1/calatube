@@ -1,99 +1,89 @@
 <script lang="ts">
-  import { invalidateAll } from '$app/navigation';
-  import { api } from '$lib/api';
   import type { PageData } from './$types';
+  import { invalidateAll } from '$app/navigation';
+  import { api } from '$lib/api.js';
+  import type { Channel } from '$lib/api.js';
 
   let { data }: { data: PageData } = $props();
   let showForm = $state(false);
-  let editing = $state<number | null>(null);
-  let saving = $state(false);
-  let form = $state({ name: '', youtubeChannelId: '', youtubeChannelUrl: '', avatarUrl: '', description: '' });
+  let editing = $state<Channel | null>(null);
+  let loading = $state(false);
+  let name = $state('');
+  let youtubeChannelUrl = $state('');
+  let description = $state('');
 
-  function resetForm() { form = { name: '', youtubeChannelId: '', youtubeChannelUrl: '', avatarUrl: '', description: '' }; editing = null; }
-
-  function openEdit(c: (typeof data.channels)[0]) {
-    form = { name: c.name, youtubeChannelId: c.youtubeChannelId ?? '', youtubeChannelUrl: c.youtubeChannelUrl ?? '', avatarUrl: c.avatarUrl ?? '', description: c.description ?? '' };
-    editing = c.id; showForm = true;
-  }
+  function openCreate() { editing = null; name = ''; youtubeChannelUrl = ''; description = ''; showForm = true; }
+  function openEdit(c: Channel) { editing = c; name = c.name; youtubeChannelUrl = c.youtubeChannelUrl ?? ''; description = c.description ?? ''; showForm = true; }
 
   async function save() {
-    saving = true;
+    loading = true;
     try {
-      if (editing) await api.admin.channels.update(editing, form);
-      else await api.admin.channels.create(form);
-      showForm = false; resetForm(); await invalidateAll();
-    } finally { saving = false; }
+      const body = { name, youtubeChannelUrl, description };
+      if (editing) await api.admin.channels.update(editing.id, body);
+      else await api.admin.channels.create(body);
+      showForm = false;
+      await invalidateAll();
+    } finally { loading = false; }
   }
 
   async function remove(id: number) {
     if (!confirm('Xóa kênh này?')) return;
-    await api.admin.channels.delete(id); await invalidateAll();
+    await api.admin.channels.delete(id);
+    await invalidateAll();
   }
 </script>
 
-<svelte:head><title>Kênh — Admin</title></svelte:head>
+<svelte:head><title>Quản lý Kênh — Admin CalaTube</title></svelte:head>
 
-<div class="space-y-6">
-  <div class="flex items-center justify-between">
-    <h1 class="text-xl font-bold text-white">Kênh ({data.channels.length})</h1>
-    <button onclick={() => { resetForm(); showForm = true; }} class="btn-primary">+ Thêm kênh</button>
+<div class="p-6">
+  <div class="flex items-center justify-between mb-6">
+    <h1 class="text-2xl font-bold text-[#f8fafc]">Quản lý Kênh</h1>
+    <button onclick={openCreate} class="px-4 py-2 rounded-xl bg-[#7c3aed] text-white text-sm font-semibold hover:bg-[#6d28d9] transition-colors">+ Thêm kênh</button>
   </div>
 
-  {#if showForm}
-    <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-      <div class="bg-[#12121f] border border-white/10 rounded-2xl w-full max-w-md p-6 space-y-4">
-        <div class="flex items-center justify-between">
-          <h2 class="font-bold text-white">{editing ? 'Sửa kênh' : 'Thêm kênh'}</h2>
-          <button onclick={() => { showForm = false; resetForm(); }} class="text-gray-400 hover:text-white">✕</button>
-        </div>
-        <div class="space-y-3">
-          <div>
-            <label class="text-xs text-gray-400 block mb-1">Tên kênh *</label>
-            <input bind:value={form.name} class="w-full bg-white/[0.06] border border-white/10 rounded-lg px-3 py-2 text-sm text-white outline-none focus:border-purple-600" />
-          </div>
-          <div>
-            <label class="text-xs text-gray-400 block mb-1">YouTube Channel URL</label>
-            <input bind:value={form.youtubeChannelUrl} placeholder="https://youtube.com/@..."
-              class="w-full bg-white/[0.06] border border-white/10 rounded-lg px-3 py-2 text-sm text-white outline-none focus:border-purple-600" />
-          </div>
-          <div>
-            <label class="text-xs text-gray-400 block mb-1">Avatar URL</label>
-            <input bind:value={form.avatarUrl} placeholder="https://..."
-              class="w-full bg-white/[0.06] border border-white/10 rounded-lg px-3 py-2 text-sm text-white outline-none focus:border-purple-600" />
-          </div>
-        </div>
-        <div class="flex gap-3 pt-2">
-          <button onclick={save} disabled={saving} class="btn-primary flex-1 py-2.5">{saving ? 'Đang lưu...' : 'Lưu'}</button>
-          <button onclick={() => { showForm = false; resetForm(); }} class="btn-ghost px-6">Hủy</button>
-        </div>
-      </div>
-    </div>
-  {/if}
-
-  <div class="space-y-2">
+  <div class="space-y-3">
     {#each data.channels as c}
-      <div class="card p-4 flex items-center gap-4">
-        {#if c.avatarUrl}
-          <img src={c.avatarUrl} alt={c.name} class="w-10 h-10 rounded-full object-cover shrink-0" />
-        {:else}
-          <div class="w-10 h-10 rounded-full bg-purple-600/30 flex items-center justify-center shrink-0">
-            <span class="text-purple-300 font-bold">{c.name[0]}</span>
-          </div>
-        {/if}
-        <div class="flex-1 min-w-0">
-          <p class="text-white font-medium">{c.name}</p>
-          {#if c.youtubeChannelUrl}
-            <a href={c.youtubeChannelUrl} target="_blank" class="text-xs text-purple-400 truncate block">{c.youtubeChannelUrl}</a>
-          {/if}
+      <div class="flex items-center gap-4 p-4 rounded-2xl bg-[#13131f] border border-[#1e1e2e]">
+        <div class="w-10 h-10 rounded-full bg-[#7c3aed]/20 flex items-center justify-center shrink-0">
+          <span class="text-[#a78bfa] font-bold">{c.name[0]}</span>
         </div>
-        <div class="flex gap-3 shrink-0">
-          <button onclick={() => openEdit(c)} class="text-xs text-blue-400 hover:text-blue-300">Sửa</button>
-          <button onclick={() => remove(c.id)} class="text-xs text-red-400 hover:text-red-300">Xóa</button>
+        <div class="flex-1 min-w-0">
+          <p class="font-semibold text-[#f8fafc]">{c.name}</p>
+          {#if c.youtubeChannelUrl}<p class="text-xs text-[#6b7280] truncate">{c.youtubeChannelUrl}</p>{/if}
+        </div>
+        <div class="flex gap-2">
+          <button onclick={() => openEdit(c)} class="px-3 py-1.5 rounded-lg text-xs text-[#a78bfa] border border-[#7c3aed]/30 hover:bg-[#7c3aed]/10 transition-colors">Sửa</button>
+          <button onclick={() => remove(c.id)} class="px-3 py-1.5 rounded-lg text-xs text-red-400 border border-red-900/30 hover:bg-red-900/10 transition-colors">Xóa</button>
         </div>
       </div>
     {/each}
-    {#if data.channels.length === 0}
-      <p class="text-gray-500 text-center py-10">Chưa có kênh nào.</p>
-    {/if}
+    {#if !data.channels.length}<p class="text-center py-10 text-[#6b7280]">Chưa có kênh nào</p>{/if}
   </div>
 </div>
+
+{#if showForm}
+  <div class="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-[#13131f] border border-[#1e1e2e] rounded-2xl p-6 space-y-4">
+      <h2 class="text-lg font-bold text-[#f8fafc]">{editing ? 'Sửa kênh' : 'Thêm kênh'}</h2>
+      <div>
+        <label class="block text-xs text-[#9ca3af] mb-1.5">Tên kênh</label>
+        <input bind:value={name} type="text" class="w-full px-3 py-2.5 rounded-xl bg-[#0f0f1a] border border-[#1e1e2e] text-[#e2e8f0] text-sm focus:outline-none focus:border-[#7c3aed]"/>
+      </div>
+      <div>
+        <label class="block text-xs text-[#9ca3af] mb-1.5">YouTube Channel URL</label>
+        <input bind:value={youtubeChannelUrl} type="url" class="w-full px-3 py-2.5 rounded-xl bg-[#0f0f1a] border border-[#1e1e2e] text-[#e2e8f0] text-sm focus:outline-none focus:border-[#7c3aed]"/>
+      </div>
+      <div>
+        <label class="block text-xs text-[#9ca3af] mb-1.5">Mô tả</label>
+        <textarea bind:value={description} rows="2" class="w-full px-3 py-2.5 rounded-xl bg-[#0f0f1a] border border-[#1e1e2e] text-[#e2e8f0] text-sm focus:outline-none focus:border-[#7c3aed] resize-none"></textarea>
+      </div>
+      <div class="flex gap-3 pt-2">
+        <button onclick={() => showForm = false} class="flex-1 py-2.5 rounded-xl border border-[#1e1e2e] text-sm text-[#9ca3af] hover:text-[#e2e8f0] transition-colors">Hủy</button>
+        <button onclick={save} disabled={loading || !name}
+          class="flex-1 py-2.5 rounded-xl bg-[#7c3aed] text-sm text-white font-semibold hover:bg-[#6d28d9] transition-colors disabled:opacity-50">
+          {loading ? 'Đang lưu...' : 'Lưu'}
+        </button>
+      </div>
+    </div>
+  </div>
+{/if}

@@ -1,1257 +1,1376 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>CalaTube - Truyện Video Ngắn</title>
-<style>
-  :root {
-    --bg-primary: #080810;
-    --bg-secondary: #0f0f1a;
-    --bg-card: #12121f;
-    --bg-card-hover: #1a1a2e;
-    --accent: #7c3aed;
-    --accent-light: #a855f7;
-    --accent-glow: rgba(124, 58, 237, 0.4);
-    --pink: #ec4899;
-    --pink-glow: rgba(236, 72, 153, 0.3);
-    --text-primary: #f1f0ff;
-    --text-secondary: #9ca3af;
-    --text-muted: #6b7280;
-    --border: rgba(255,255,255,0.06);
-    --gradient-main: linear-gradient(135deg, #7c3aed, #ec4899);
-    --gradient-card: linear-gradient(180deg, transparent 40%, rgba(8,8,16,0.95) 100%);
-  }
-
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-
-  html { scroll-behavior: smooth; }
-
-  body {
-    background: var(--bg-primary);
-    color: var(--text-primary);
-    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-    overflow-x: hidden;
-  }
-
-  /* SCROLLBAR */
-  ::-webkit-scrollbar { width: 6px; }
-  ::-webkit-scrollbar-track { background: var(--bg-primary); }
-  ::-webkit-scrollbar-thumb { background: var(--accent); border-radius: 3px; }
-
-  /* ===== NAVBAR ===== */
-  .navbar {
-    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
-    padding: 0 5%;
-    height: 64px;
-    display: flex; align-items: center; justify-content: space-between;
-    background: rgba(8,8,16,0.7);
-    backdrop-filter: blur(20px);
-    border-bottom: 1px solid var(--border);
-    transition: all 0.3s;
-  }
-
-  .logo {
-    font-size: 1.5rem; font-weight: 800; letter-spacing: -0.5px;
-    background: var(--gradient-main);
-    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-    cursor: pointer;
-  }
-
-  .nav-links {
-    display: flex; gap: 28px; list-style: none;
-  }
-
-  .nav-links a {
-    color: var(--text-secondary); text-decoration: none;
-    font-size: 0.9rem; font-weight: 500;
-    transition: color 0.2s;
-    cursor: pointer;
-  }
-
-  .nav-links a:hover, .nav-links a.active { color: var(--text-primary); }
-  .nav-links a.active { color: var(--accent-light); }
-
-  .nav-right {
-    display: flex; align-items: center; gap: 12px;
-  }
-
-  .search-box {
-    display: flex; align-items: center; gap: 8px;
-    background: rgba(255,255,255,0.06);
-    border: 1px solid var(--border);
-    border-radius: 24px;
-    padding: 8px 16px;
-    transition: all 0.3s;
-  }
-
-  .search-box:focus-within {
-    border-color: var(--accent);
-    background: rgba(124,58,237,0.1);
-    box-shadow: 0 0 0 3px var(--accent-glow);
-  }
-
-  .search-box input {
-    background: none; border: none; outline: none;
-    color: var(--text-primary); font-size: 0.875rem;
-    width: 180px;
-  }
-
-  .search-box svg { color: var(--text-muted); flex-shrink: 0; }
-
-  .btn-login {
-    padding: 8px 20px; border-radius: 24px;
-    background: var(--gradient-main);
-    color: white; font-size: 0.875rem; font-weight: 600;
-    border: none; cursor: pointer;
-    transition: opacity 0.2s, transform 0.2s;
-  }
-
-  .btn-login:hover { opacity: 0.9; transform: translateY(-1px); }
-
-  /* ===== HERO ===== */
-  .hero {
-    position: relative;
-    margin-top: 64px;
-    height: 580px;
-    overflow: hidden;
-    display: flex; align-items: flex-end;
-  }
-
-  .hero-bg {
-    position: absolute; inset: 0;
-    background: url('https://img.youtube.com/vi/dQw4w9WgXcQ/maxresdefault.jpg') center/cover;
-    filter: brightness(0.35);
-    transform: scale(1.05);
-    transition: transform 8s ease;
-  }
-
-  .hero:hover .hero-bg { transform: scale(1); }
-
-  .hero-overlay {
-    position: absolute; inset: 0;
-    background: linear-gradient(to right, rgba(8,8,16,0.9) 30%, transparent 70%),
-                linear-gradient(to top, rgba(8,8,16,1) 0%, transparent 60%);
-  }
-
-  .hero-content {
-    position: relative; z-index: 2;
-    padding: 0 5% 52px;
-    max-width: 600px;
-  }
-
-  .hero-badge {
-    display: inline-flex; align-items: center; gap: 6px;
-    background: rgba(124,58,237,0.2);
-    border: 1px solid rgba(124,58,237,0.4);
-    border-radius: 20px;
-    padding: 4px 12px;
-    font-size: 0.75rem; font-weight: 600; color: var(--accent-light);
-    margin-bottom: 14px;
-    text-transform: uppercase; letter-spacing: 0.5px;
-  }
-
-  .hero-badge::before {
-    content: '';
-    width: 6px; height: 6px; border-radius: 50%;
-    background: var(--accent-light);
-    animation: pulse 2s infinite;
-  }
-
-  @keyframes pulse {
-    0%, 100% { opacity: 1; transform: scale(1); }
-    50% { opacity: 0.5; transform: scale(1.3); }
-  }
-
-  .hero-title {
-    font-size: 2.8rem; font-weight: 800; line-height: 1.15;
-    margin-bottom: 12px;
-    text-shadow: 0 2px 20px rgba(0,0,0,0.5);
-  }
-
-  .hero-meta {
-    display: flex; align-items: center; gap: 12px;
-    margin-bottom: 14px; color: var(--text-secondary); font-size: 0.875rem;
-  }
-
-  .hero-meta span { display: flex; align-items: center; gap: 4px; }
-
-  .genre-tag {
-    background: rgba(236,72,153,0.2);
-    border: 1px solid rgba(236,72,153,0.3);
-    color: #f472b6;
-    padding: 2px 10px; border-radius: 12px;
-    font-size: 0.75rem; font-weight: 600;
-  }
-
-  .hero-desc {
-    color: var(--text-secondary); font-size: 0.95rem; line-height: 1.6;
-    margin-bottom: 24px;
-    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-  }
-
-  .hero-actions { display: flex; gap: 12px; }
-
-  .btn-primary {
-    display: flex; align-items: center; gap: 8px;
-    padding: 12px 28px; border-radius: 28px;
-    background: var(--gradient-main);
-    color: white; font-weight: 700; font-size: 0.95rem;
-    border: none; cursor: pointer;
-    transition: transform 0.2s, box-shadow 0.2s;
-    box-shadow: 0 4px 20px var(--accent-glow);
-  }
-
-  .btn-primary:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 30px var(--accent-glow);
-  }
-
-  .btn-secondary {
-    display: flex; align-items: center; gap: 8px;
-    padding: 12px 24px; border-radius: 28px;
-    background: rgba(255,255,255,0.1);
-    backdrop-filter: blur(10px);
-    border: 1px solid rgba(255,255,255,0.15);
-    color: white; font-weight: 600; font-size: 0.95rem;
-    cursor: pointer;
-    transition: background 0.2s;
-  }
-
-  .btn-secondary:hover { background: rgba(255,255,255,0.18); }
-
-  /* HERO DOTS */
-  .hero-dots {
-    position: absolute; bottom: 20px; right: 5%;
-    display: flex; gap: 8px; z-index: 2;
-  }
-
-  .dot {
-    width: 8px; height: 8px; border-radius: 4px;
-    background: rgba(255,255,255,0.3); cursor: pointer;
-    transition: all 0.3s;
-  }
-
-  .dot.active { width: 24px; background: var(--accent-light); }
-
-  /* ===== SECTION ===== */
-  .section { padding: 40px 5% 8px; }
-
-  .section-header {
-    display: flex; align-items: center; justify-content: space-between;
-    margin-bottom: 20px;
-  }
-
-  .section-title {
-    font-size: 1.2rem; font-weight: 700;
-    display: flex; align-items: center; gap: 10px;
-  }
-
-  .section-title::before {
-    content: '';
-    display: block; width: 4px; height: 20px; border-radius: 2px;
-    background: var(--gradient-main);
-  }
-
-  .section-more {
-    color: var(--accent-light); font-size: 0.85rem; font-weight: 600;
-    cursor: pointer; text-decoration: none;
-    display: flex; align-items: center; gap: 4px;
-    transition: gap 0.2s;
-  }
-
-  .section-more:hover { gap: 8px; }
-
-  /* ===== CAROUSEL ===== */
-  .carousel-wrap { position: relative; }
-
-  .carousel {
-    display: flex; gap: 16px;
-    overflow-x: auto; padding-bottom: 8px;
-    scroll-snap-type: x mandatory;
-    -ms-overflow-style: none; scrollbar-width: none;
-  }
-
-  .carousel::-webkit-scrollbar { display: none; }
-
-  .carousel-btn {
-    position: absolute; top: 50%; transform: translateY(-50%);
-    width: 40px; height: 40px; border-radius: 50%;
-    background: rgba(15,15,26,0.9);
-    border: 1px solid var(--border);
-    color: white; font-size: 1rem;
-    cursor: pointer; z-index: 5;
-    display: flex; align-items: center; justify-content: center;
-    transition: all 0.2s; backdrop-filter: blur(10px);
-    opacity: 0;
-  }
-
-  .carousel-wrap:hover .carousel-btn { opacity: 1; }
-  .carousel-btn:hover { background: var(--accent); border-color: var(--accent); }
-  .carousel-btn.prev { left: -14px; }
-  .carousel-btn.next { right: -14px; }
-
-  /* ===== VIDEO CARD ===== */
-  .video-card {
-    flex: 0 0 220px; scroll-snap-align: start;
-    cursor: pointer;
-    transition: transform 0.3s;
-  }
-
-  .video-card:hover { transform: translateY(-6px); }
-
-  .card-thumb {
-    position: relative; border-radius: 12px; overflow: hidden;
-    aspect-ratio: 9/14;
-    background: var(--bg-card);
-  }
-
-  .card-thumb img {
-    width: 100%; height: 100%; object-fit: cover;
-    transition: transform 0.4s;
-  }
-
-  .video-card:hover .card-thumb img { transform: scale(1.08); }
-
-  .card-overlay {
-    position: absolute; inset: 0;
-    background: var(--gradient-card);
-  }
-
-  .card-play {
-    position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
-    width: 48px; height: 48px; border-radius: 50%;
-    background: rgba(124,58,237,0.85);
-    display: flex; align-items: center; justify-content: center;
-    opacity: 0; transition: opacity 0.3s, transform 0.3s;
-    backdrop-filter: blur(4px);
-    border: 2px solid rgba(255,255,255,0.3);
-  }
-
-  .video-card:hover .card-play { opacity: 1; transform: translate(-50%,-50%) scale(1.1); }
-
-  .card-badges {
-    position: absolute; top: 10px; left: 10px;
-    display: flex; flex-direction: column; gap: 5px;
-  }
-
-  .badge {
-    padding: 2px 8px; border-radius: 8px;
-    font-size: 0.68rem; font-weight: 700;
-    text-transform: uppercase; letter-spacing: 0.3px;
-  }
-
-  .badge-new { background: var(--gradient-main); color: white; }
-  .badge-hot { background: linear-gradient(135deg,#f59e0b,#ef4444); color: white; }
-  .badge-ep { background: rgba(0,0,0,0.6); color: white; border: 1px solid rgba(255,255,255,0.15); backdrop-filter: blur(4px); }
-
-  .card-duration {
-    position: absolute; bottom: 10px; right: 10px;
-    background: rgba(0,0,0,0.7); color: white;
-    font-size: 0.72rem; font-weight: 600;
-    padding: 2px 7px; border-radius: 6px;
-    backdrop-filter: blur(4px);
-  }
-
-  .card-info { padding: 10px 2px 0; }
-
-  .card-genre {
-    font-size: 0.72rem; font-weight: 600; color: var(--accent-light);
-    text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;
-  }
-
-  .card-title {
-    font-size: 0.9rem; font-weight: 700; line-height: 1.35;
-    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-  }
-
-  .card-meta {
-    margin-top: 5px;
-    display: flex; align-items: center; justify-content: space-between;
-    color: var(--text-muted); font-size: 0.75rem;
-  }
-
-  /* ===== SERIES CARD ===== */
-  .series-card {
-    flex: 0 0 280px; scroll-snap-align: start;
-    cursor: pointer; position: relative;
-  }
-
-  .series-thumb {
-    position: relative; border-radius: 14px; overflow: hidden;
-    aspect-ratio: 16/10;
-    background: var(--bg-card);
-    border: 1px solid var(--border);
-  }
-
-  .series-thumb img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.4s; }
-  .series-card:hover .series-thumb img { transform: scale(1.06); }
-
-  .series-overlay {
-    position: absolute; inset: 0;
-    background: linear-gradient(135deg, rgba(124,58,237,0.6), rgba(236,72,153,0.4));
-    opacity: 0; transition: opacity 0.3s;
-    display: flex; align-items: center; justify-content: center;
-  }
-
-  .series-card:hover .series-overlay { opacity: 1; }
-
-  .series-info {
-    padding: 12px 2px 0;
-  }
-
-  .series-title { font-size: 0.95rem; font-weight: 700; margin-bottom: 6px; }
-
-  .series-stats {
-    display: flex; gap: 12px; color: var(--text-muted); font-size: 0.78rem;
-  }
-
-  .series-stats span { display: flex; align-items: center; gap: 4px; }
-
-  .status-badge {
-    display: inline-flex; align-items: center; gap: 4px;
-    padding: 2px 8px; border-radius: 8px;
-    font-size: 0.68rem; font-weight: 700;
-  }
-
-  .status-ongoing {
-    background: rgba(34,197,94,0.15);
-    border: 1px solid rgba(34,197,94,0.3);
-    color: #4ade80;
-  }
-
-  .status-complete {
-    background: rgba(99,102,241,0.15);
-    border: 1px solid rgba(99,102,241,0.3);
-    color: #818cf8;
-  }
-
-  /* ===== GENRE PILLS ===== */
-  .genre-row {
-    display: flex; gap: 10px; flex-wrap: wrap;
-    padding: 20px 5%;
-  }
-
-  .genre-pill {
-    padding: 8px 18px; border-radius: 24px;
-    border: 1px solid var(--border);
-    background: var(--bg-card);
-    font-size: 0.85rem; font-weight: 600; cursor: pointer;
-    transition: all 0.2s; white-space: nowrap;
-  }
-
-  .genre-pill:hover { border-color: var(--accent); color: var(--accent-light); background: rgba(124,58,237,0.1); }
-
-  .genre-pill.active {
-    background: var(--gradient-main);
-    border-color: transparent; color: white;
-    box-shadow: 0 4px 15px var(--accent-glow);
-  }
-
-  /* ===== TOP CHART ===== */
-  .top-list { display: flex; flex-direction: column; gap: 4px; }
-
-  .top-item {
-    display: flex; align-items: center; gap: 14px;
-    padding: 10px 14px; border-radius: 12px;
-    cursor: pointer; transition: background 0.2s;
-  }
-
-  .top-item:hover { background: var(--bg-card-hover); }
-
-  .top-rank {
-    font-size: 1.4rem; font-weight: 900; min-width: 36px; text-align: center;
-    line-height: 1;
-  }
-
-  .rank-1 { background: linear-gradient(135deg,#f59e0b,#ef4444); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-  .rank-2 { background: linear-gradient(135deg,#9ca3af,#d1d5db); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-  .rank-3 { background: linear-gradient(135deg,#92400e,#d97706); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-  .rank-other { color: var(--text-muted); font-size: 1rem; }
-
-  .top-thumb {
-    width: 60px; height: 80px; border-radius: 8px; object-fit: cover; flex-shrink: 0;
-  }
-
-  .top-info { flex: 1; min-width: 0; }
-  .top-title { font-size: 0.875rem; font-weight: 700; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .top-sub { font-size: 0.75rem; color: var(--text-muted); }
-
-  /* ===== GRID LAYOUT ===== */
-  .two-col { display: grid; grid-template-columns: 1fr 300px; gap: 32px; padding: 0 5% 40px; }
-  .col-left {}
-  .col-right {}
-  .sidebar-title { font-size: 1rem; font-weight: 700; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
-  .sidebar-title::before { content: ''; width: 3px; height: 16px; border-radius: 2px; background: var(--gradient-main); display: block; }
-
-  /* ===== VIDEO PAGE ===== */
-  #videoPage { display: none; }
-
-  .video-page-wrap {
-    margin-top: 64px;
-    padding: 24px 5%;
-    display: grid;
-    grid-template-columns: 1fr 340px;
-    gap: 24px;
-  }
-
-  .player-box { position: relative; }
-
-  .iframe-wrap {
-    position: relative;
-    padding-bottom: 56.25%;
-    border-radius: 16px; overflow: hidden;
-    background: #000;
-    box-shadow: 0 20px 60px rgba(0,0,0,0.6);
-  }
-
-  .iframe-wrap iframe {
-    position: absolute; inset: 0;
-    width: 100%; height: 100%;
-    border: none;
-  }
-
-  .video-info { padding: 20px 0; }
-
-  .video-page-title {
-    font-size: 1.4rem; font-weight: 800; line-height: 1.3;
-    margin-bottom: 12px;
-  }
-
-  .video-page-meta {
-    display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
-    margin-bottom: 16px; padding-bottom: 16px;
-    border-bottom: 1px solid var(--border);
-  }
-
-  .view-count { color: var(--text-muted); font-size: 0.85rem; display: flex; align-items: center; gap: 5px; }
-
-  .action-btns { display: flex; gap: 10px; margin-left: auto; }
-
-  .action-btn {
-    display: flex; align-items: center; gap: 6px;
-    padding: 8px 16px; border-radius: 24px;
-    background: var(--bg-card); border: 1px solid var(--border);
-    color: var(--text-secondary); font-size: 0.82rem; font-weight: 600;
-    cursor: pointer; transition: all 0.2s;
-  }
-
-  .action-btn:hover { border-color: var(--accent); color: var(--accent-light); background: rgba(124,58,237,0.1); }
-  .action-btn.liked { background: rgba(236,72,153,0.1); border-color: var(--pink); color: var(--pink); }
-
-  .series-nav {
-    display: flex; justify-content: space-between; align-items: center;
-    padding: 14px 18px; border-radius: 14px;
-    background: var(--bg-card); border: 1px solid var(--border);
-    margin-bottom: 16px;
-  }
-
-  .series-nav-info { font-size: 0.85rem; }
-  .series-nav-info strong { color: var(--accent-light); }
-  .series-nav-info p { color: var(--text-muted); font-size: 0.78rem; margin-top: 2px; }
-
-  .nav-arrows { display: flex; gap: 8px; }
-
-  .nav-arrow {
-    width: 36px; height: 36px; border-radius: 50%;
-    background: rgba(255,255,255,0.07); border: 1px solid var(--border);
-    color: white; cursor: pointer;
-    display: flex; align-items: center; justify-content: center;
-    transition: all 0.2s; font-size: 0.9rem;
-  }
-
-  .nav-arrow:hover { background: var(--accent); border-color: var(--accent); }
-  .nav-arrow:disabled { opacity: 0.3; cursor: not-allowed; }
-
-  .video-desc {
-    font-size: 0.875rem; color: var(--text-secondary); line-height: 1.7;
-    padding: 14px 0;
-  }
-
-  .video-tags { display: flex; gap: 8px; flex-wrap: wrap; padding-top: 12px; }
-
-  .tag {
-    padding: 4px 12px; border-radius: 20px;
-    background: rgba(124,58,237,0.1); border: 1px solid rgba(124,58,237,0.2);
-    color: var(--accent-light); font-size: 0.78rem; font-weight: 600;
-    cursor: pointer; transition: all 0.2s;
-  }
-
-  .tag:hover { background: rgba(124,58,237,0.2); }
-
-  /* PLAYLIST */
-  .playlist {
-    background: var(--bg-card); border: 1px solid var(--border);
-    border-radius: 16px; overflow: hidden;
-  }
-
-  .playlist-header {
-    padding: 14px 16px;
-    border-bottom: 1px solid var(--border);
-    font-weight: 700; font-size: 0.9rem;
-    display: flex; align-items: center; justify-content: space-between;
-  }
-
-  .playlist-progress {
-    font-size: 0.75rem; color: var(--accent-light); font-weight: 600;
-  }
-
-  .playlist-list {
-    max-height: 400px; overflow-y: auto;
-  }
-
-  .playlist-item {
-    display: flex; gap: 10px; padding: 10px 14px;
-    cursor: pointer; transition: background 0.2s;
-    position: relative;
-  }
-
-  .playlist-item:hover { background: rgba(255,255,255,0.04); }
-  .playlist-item.active { background: rgba(124,58,237,0.12); }
-
-  .playlist-item.active::before {
-    content: '';
-    position: absolute; left: 0; top: 0; bottom: 0;
-    width: 3px; background: var(--gradient-main); border-radius: 0 2px 2px 0;
-  }
-
-  .playlist-thumb {
-    width: 70px; height: 48px; border-radius: 8px; object-fit: cover; flex-shrink: 0;
-  }
-
-  .playlist-info { flex: 1; min-width: 0; }
-  .playlist-ep { font-size: 0.72rem; color: var(--accent-light); font-weight: 600; margin-bottom: 2px; }
-  .playlist-title { font-size: 0.82rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .playlist-dur { font-size: 0.72rem; color: var(--text-muted); margin-top: 3px; }
-
-  /* RELATED */
-  .related-title { font-size: 1rem; font-weight: 700; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
-  .related-title::before { content: ''; width: 3px; height: 16px; border-radius: 2px; background: var(--gradient-main); display: block; }
-
-  .related-list { display: flex; flex-direction: column; gap: 10px; }
-
-  .related-item {
-    display: flex; gap: 10px; cursor: pointer;
-    border-radius: 12px; padding: 8px;
-    transition: background 0.2s;
-  }
-
-  .related-item:hover { background: var(--bg-card); }
-
-  .related-thumb {
-    width: 100px; height: 68px; border-radius: 8px; object-fit: cover; flex-shrink: 0;
-  }
-
-  .related-info { flex: 1; min-width: 0; }
-  .related-genre { font-size: 0.7rem; color: var(--accent-light); font-weight: 600; margin-bottom: 3px; }
-  .related-name { font-size: 0.82rem; font-weight: 700; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .related-meta { font-size: 0.72rem; color: var(--text-muted); margin-top: 4px; }
-
-  /* ===== FOOTER ===== */
-  footer {
-    background: var(--bg-secondary);
-    border-top: 1px solid var(--border);
-    padding: 40px 5% 24px;
-    margin-top: 40px;
-  }
-
-  .footer-grid {
-    display: grid; grid-template-columns: 2fr 1fr 1fr 1fr;
-    gap: 40px; margin-bottom: 32px;
-  }
-
-  .footer-brand p { color: var(--text-muted); font-size: 0.875rem; line-height: 1.6; margin-top: 10px; }
-
-  .footer-col h4 { font-size: 0.875rem; font-weight: 700; margin-bottom: 14px; }
-
-  .footer-col ul { list-style: none; display: flex; flex-direction: column; gap: 10px; }
-
-  .footer-col a { color: var(--text-muted); text-decoration: none; font-size: 0.85rem; transition: color 0.2s; cursor: pointer; }
-  .footer-col a:hover { color: var(--accent-light); }
-
-  .footer-bottom {
-    border-top: 1px solid var(--border);
-    padding-top: 20px;
-    display: flex; align-items: center; justify-content: space-between;
-    color: var(--text-muted); font-size: 0.8rem;
-  }
-
-  /* ===== ANIMATIONS ===== */
-  @keyframes fadeInUp {
-    from { opacity: 0; transform: translateY(20px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-
-  .fade-in { animation: fadeInUp 0.5s ease forwards; }
-
-  /* ===== GLOW EFFECTS ===== */
-  .glow-accent {
-    box-shadow: 0 0 30px var(--accent-glow);
-  }
-
-  /* Loading skeleton */
-  @keyframes shimmer {
-    0% { background-position: -200% 0; }
-    100% { background-position: 200% 0; }
-  }
-
-  /* Progress bar */
-  .progress-bar {
-    height: 3px; border-radius: 2px;
-    background: var(--bg-card);
-    margin-top: 4px;
-    overflow: hidden;
-  }
-
-  .progress-fill {
-    height: 100%;
-    background: var(--gradient-main);
-    border-radius: 2px;
-  }
-
-  /* Notification dot */
-  .notif-dot {
-    width: 8px; height: 8px; border-radius: 50%;
-    background: var(--pink);
-    position: absolute; top: -2px; right: -2px;
-  }
-
-  /* ===== RESPONSIVE ===== */
-  @media (max-width: 900px) {
-    .two-col, .video-page-wrap { grid-template-columns: 1fr; }
-    .footer-grid { grid-template-columns: 1fr 1fr; }
-    .nav-links { display: none; }
-    .hero-title { font-size: 1.8rem; }
-    .hero { height: 440px; }
-  }
-
-  /* ===== TOAST ===== */
-  .toast {
-    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px);
-    background: var(--bg-card-hover); border: 1px solid var(--border);
-    backdrop-filter: blur(20px);
-    padding: 12px 24px; border-radius: 32px;
-    font-size: 0.875rem; font-weight: 600;
-    z-index: 999; transition: transform 0.4s cubic-bezier(0.34,1.56,0.64,1);
-    display: flex; align-items: center; gap: 8px;
-    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
-  }
-
-  .toast.show { transform: translateX(-50%) translateY(0); }
-
-  /* ===== PAGE TRANSITION ===== */
-  .page { transition: opacity 0.3s; }
-  .page.hidden { opacity: 0; pointer-events: none; }
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CalaTube — UI Mockup</title>
+  <style>
+    /* ============================================================
+       DESIGN TOKENS — adapted from design.md (Airbnb system)
+       Canvas: #ffffff · Ink: #222222 · Primary: #ff385c (Rausch)
+       Font: Inter (open-source Cereal substitute per design.md)
+    ============================================================ */
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+    :root {
+      /* Brand */
+      --primary:          #ff385c;
+      --primary-active:   #e00b41;
+      --primary-disabled: #ffd1da;
+      --on-primary:       #ffffff;
+
+      /* Surface */
+      --canvas:           #ffffff;
+      --surface-soft:     #f7f7f7;
+      --surface-strong:   #f2f2f2;
+
+      /* Borders */
+      --hairline:         #dddddd;
+      --hairline-soft:    #ebebeb;
+      --border-strong:    #c1c1c1;
+
+      /* Text */
+      --ink:              #222222;
+      --body-text:        #3f3f3f;
+      --muted:            #6a6a6a;
+      --muted-soft:       #929292;
+
+      /* Semantic */
+      --error:            #c13515;
+      --scrim:            rgba(0,0,0,0.5);
+
+      /* Radius — per design.md */
+      --r-sm:   8px;
+      --r-md:   14px;
+      --r-lg:   20px;
+      --r-xl:   32px;
+      --r-full: 9999px;
+
+      /* Shadow — single tier per design.md */
+      --shadow: rgba(0,0,0,0.02) 0 0 0 1px,
+                rgba(0,0,0,0.04) 0 2px 6px,
+                rgba(0,0,0,0.10) 0 4px 8px;
+
+      /* Spacing — 4px base */
+      --s-xxs: 2px;  --s-xs: 4px;   --s-sm: 8px;
+      --s-md:  12px; --s-base: 16px; --s-lg: 24px;
+      --s-xl:  32px; --s-xxl: 48px; --s-section: 64px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', -apple-system, system-ui, Roboto, 'Helvetica Neue', sans-serif;
+      background: #eaeaea;
+      color: var(--ink);
+    }
+
+    /* ============================================================
+       MOCKUP SHELL
+    ============================================================ */
+    .page-header {
+      background: var(--canvas);
+      border-bottom: 1px solid var(--hairline);
+      padding: 32px 24px 28px;
+      text-align: center;
+    }
+    .page-header .logo-text {
+      font-size: 26px; font-weight: 700; color: var(--primary);
+      letter-spacing: -0.5px; margin-bottom: 6px;
+    }
+    .page-header p { font-size: 14px; color: var(--muted); }
+    .page-header .tag {
+      display: inline-block; margin-top: 12px;
+      background: var(--surface-soft); border-radius: var(--r-full);
+      padding: 4px 14px; font-size: 12px; font-weight: 600;
+      color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px;
+    }
+
+    .screens-section {
+      padding: 40px 24px;
+    }
+    .screens-label {
+      font-size: 13px; font-weight: 700; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 0.5px;
+      text-align: center; margin-bottom: 32px;
+    }
+    .screens-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 48px;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    /* Phone frame */
+    .phone-wrap {
+      position: relative;
+      flex-shrink: 0;
+    }
+    .screen-name {
+      font-size: 12px; font-weight: 600; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 0.4px;
+      text-align: center; margin-bottom: 12px;
+    }
+    .phone {
+      width: 375px;
+      background: var(--canvas);
+      border-radius: 44px;
+      overflow: hidden;
+      box-shadow: 0 0 0 8px #1c1c1e, 0 0 0 10px #3a3a3c,
+                  0 24px 64px rgba(0,0,0,0.25);
+      position: relative;
+    }
+
+    /* Status bar */
+    .status-bar {
+      height: 48px; background: var(--canvas);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 24px 0;
+      font-size: 12px; font-weight: 600; color: var(--ink);
+    }
+    .status-icons { display: flex; align-items: center; gap: 4px; }
+
+    /* Scrollable screen body (clipped to phone height) */
+    .screen-body {
+      max-height: 740px;
+      overflow: hidden;
+    }
+
+    /* ============================================================
+       SHARED UI COMPONENTS
+    ============================================================ */
+
+    /* ── Top nav ── */
+    .top-nav {
+      height: 56px; background: var(--canvas);
+      border-bottom: 1px solid var(--hairline);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 var(--s-base);
+    }
+    .logo { font-size: 20px; font-weight: 700; color: var(--primary); letter-spacing: -0.4px; }
+    .nav-icons { display: flex; gap: 4px; }
+    .icon-btn {
+      width: 40px; height: 40px; border-radius: var(--r-full);
+      background: var(--surface-soft);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; border: none; flex-shrink: 0;
+    }
+    .icon-btn svg { width: 18px; height: 18px; stroke: var(--ink); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+    /* ── Search pill ── */
+    .search-pill {
+      margin: var(--s-sm) var(--s-base) var(--s-xs);
+      height: 48px; background: var(--canvas);
+      border-radius: var(--r-full);
+      border: 1px solid var(--hairline);
+      box-shadow: var(--shadow);
+      display: flex; align-items: center;
+      padding: 0 var(--s-base); gap: 10px;
+    }
+    .search-pill svg { width: 16px; height: 16px; stroke: var(--muted); fill: none; stroke-width: 2; flex-shrink: 0; }
+    .search-pill span { font-size: 14px; color: var(--muted); }
+    .search-pill .orb {
+      width: 34px; height: 34px; background: var(--primary);
+      border-radius: var(--r-full); margin-left: auto; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .search-pill .orb svg { stroke: white; width: 14px; height: 14px; }
+
+    /* ── Genre tabs ── */
+    .genre-scroll {
+      display: flex; gap: var(--s-sm);
+      padding: var(--s-sm) var(--s-base) var(--s-md);
+      overflow-x: auto; scrollbar-width: none;
+    }
+    .genre-chip {
+      flex-shrink: 0; height: 34px; padding: 0 var(--s-base);
+      border-radius: var(--r-full); font-size: 13px; font-weight: 500;
+      border: 1px solid var(--hairline); background: var(--canvas); color: var(--ink);
+      display: flex; align-items: center; cursor: pointer; white-space: nowrap;
+    }
+    .genre-chip.active { background: var(--ink); color: var(--canvas); border-color: var(--ink); }
+
+    /* ── Section header ── */
+    .sec-head {
+      display: flex; align-items: baseline; justify-content: space-between;
+      padding: var(--s-md) var(--s-base) var(--s-sm);
+    }
+    .sec-title { font-size: 18px; font-weight: 700; color: var(--ink); }
+    .sec-more { font-size: 13px; font-weight: 500; color: var(--primary); text-decoration: underline; cursor: pointer; }
+
+    /* ── Horizontal scroll row ── */
+    .h-scroll {
+      display: flex; gap: var(--s-md);
+      padding: 0 var(--s-base) var(--s-lg);
+      overflow-x: auto; scrollbar-width: none;
+    }
+
+    /* ── Featured card ── */
+    .featured-card {
+      margin: var(--s-xs) var(--s-base) var(--s-md);
+      border-radius: var(--r-md); overflow: hidden;
+      box-shadow: var(--shadow); cursor: pointer;
+    }
+    .feat-thumb {
+      width: 100%; aspect-ratio: 16/9; position: relative;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .play-circle {
+      width: 52px; height: 52px; background: rgba(255,255,255,0.92);
+      border-radius: var(--r-full); display: flex; align-items: center; justify-content: center;
+      position: relative; z-index: 1;
+    }
+    .play-circle svg { width: 20px; height: 20px; fill: var(--ink); margin-left: 2px; }
+    .feat-badge {
+      position: absolute; top: 10px; left: 10px;
+      background: var(--primary); color: white;
+      font-size: 11px; font-weight: 600; padding: 3px 10px;
+      border-radius: var(--r-full); z-index: 2;
+    }
+    .feat-heart {
+      position: absolute; top: 10px; right: 10px;
+      width: 32px; height: 32px; background: rgba(255,255,255,0.92);
+      border-radius: var(--r-full); display: flex; align-items: center; justify-content: center;
+      z-index: 2;
+    }
+    .feat-heart svg { width: 16px; height: 16px; stroke: var(--ink); fill: none; stroke-width: 2; }
+    .feat-meta { padding: var(--s-md) var(--s-md) var(--s-base); background: var(--canvas); }
+    .feat-title { font-size: 15px; font-weight: 600; color: var(--ink); line-height: 1.3; margin-bottom: 6px; }
+    .feat-row { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
+    .genre-tag {
+      background: var(--surface-soft); color: var(--ink);
+      font-size: 12px; font-weight: 500; padding: 2px 8px;
+      border-radius: var(--r-full); white-space: nowrap;
+    }
+
+    /* ── Video card (small, horizontal scroll) ── */
+    .vcard {
+      width: 155px; flex-shrink: 0; cursor: pointer;
+    }
+    .vcard-thumb {
+      width: 100%; aspect-ratio: 16/9; border-radius: var(--r-sm);
+      overflow: hidden; position: relative; margin-bottom: 8px;
+    }
+    .vcard-thumb .dur {
+      position: absolute; bottom: 5px; right: 5px;
+      background: rgba(0,0,0,0.78); color: white;
+      font-size: 11px; font-weight: 500; padding: 2px 5px; border-radius: 4px;
+    }
+    .vcard-thumb .ep-dot {
+      position: absolute; top: 5px; left: 5px;
+      background: var(--primary); color: white;
+      font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: 4px;
+    }
+    .vcard h4 {
+      font-size: 13px; font-weight: 600; color: var(--ink); line-height: 1.3;
+      margin-bottom: 3px;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .vcard .vmeta { font-size: 12px; color: var(--muted); }
+
+    /* ── Thumb gradients ── */
+    .g1  { background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%); }
+    .g2  { background: linear-gradient(135deg, #2d1b69 0%, #11998e 100%); }
+    .g3  { background: linear-gradient(135deg, #0f2027 0%, #2c5364 100%); }
+    .g4  { background: linear-gradient(135deg, #1a0533 0%, #7b2ff7 100%); }
+    .g5  { background: linear-gradient(135deg, #200122 0%, #6f0000 100%); }
+    .g6  { background: linear-gradient(135deg, #0a0a0a 0%, #3d3d3d 100%); }
+    .g7  { background: linear-gradient(135deg, #1f4037 0%, #99f2c8 100%); }
+    .g8  { background: linear-gradient(150deg, #3a1c71 0%, #d76d77 50%, #ffaf7b 100%); }
+    .g9  { background: linear-gradient(135deg, #005c97 0%, #363795 100%); }
+    .g10 { background: linear-gradient(135deg, #614385 0%, #516395 100%); }
+
+    /* ── Bottom nav ── */
+    .bottom-nav {
+      height: 64px; background: var(--canvas);
+      border-top: 1px solid var(--hairline);
+      display: flex; align-items: center; justify-content: space-around;
+    }
+    .bnav-item {
+      display: flex; flex-direction: column; align-items: center;
+      gap: 3px; cursor: pointer; padding: 0 8px; min-width: 56px;
+    }
+    .bnav-item svg { width: 22px; height: 22px; stroke: var(--muted); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .bnav-item span { font-size: 10px; font-weight: 500; color: var(--muted); }
+    .bnav-item.active svg { stroke: var(--primary); }
+    .bnav-item.active span { color: var(--primary); }
+
+    /* ── Hairline divider ── */
+    .divider-band { height: 8px; background: var(--surface-soft); }
+    .divider-line { height: 1px; background: var(--hairline-soft); margin: 0 var(--s-base); }
+
+    /* ============================================================
+       SCREEN 2 & 3 — VIDEO PLAYER
+    ============================================================ */
+    .player-area {
+      width: 100%; aspect-ratio: 16/9;
+      display: flex; align-items: center; justify-content: center;
+      position: relative; overflow: hidden;
+    }
+    .player-overlay {
+      position: absolute; inset: 0;
+      background: linear-gradient(to bottom, rgba(0,0,0,.35) 0%, transparent 35%, transparent 65%, rgba(0,0,0,.5) 100%);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .player-play { width: 60px; height: 60px; background: rgba(255,255,255,0.9); border-radius: var(--r-full); display: flex; align-items: center; justify-content: center; }
+    .player-play svg { width: 24px; height: 24px; fill: var(--ink); margin-left: 3px; }
+    .player-back {
+      position: absolute; top: 12px; left: 12px;
+      width: 36px; height: 36px; background: rgba(0,0,0,0.5);
+      border-radius: var(--r-full); display: flex; align-items: center; justify-content: center;
+    }
+    .player-back svg { width: 16px; height: 16px; stroke: white; fill: none; stroke-width: 2.5; }
+    .player-more {
+      position: absolute; top: 12px; right: 12px;
+      width: 36px; height: 36px; background: rgba(0,0,0,0.5);
+      border-radius: var(--r-full); display: flex; align-items: center; justify-content: center;
+    }
+    .player-more svg { width: 16px; height: 16px; stroke: white; fill: none; stroke-width: 2; }
+
+    .player-body { padding: var(--s-base); }
+    .player-title { font-size: 17px; font-weight: 700; color: var(--ink); line-height: 1.3; margin-bottom: 10px; }
+    .player-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .meta-pill {
+      background: var(--surface-soft); color: var(--muted);
+      font-size: 12px; font-weight: 500; padding: 3px 10px;
+      border-radius: var(--r-full); display: flex; align-items: center; gap: 4px;
+    }
+    .meta-pill svg { width: 12px; height: 12px; stroke: currentColor; fill: none; stroke-width: 2; }
+
+    .channel-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding-bottom: var(--s-md); border-bottom: 1px solid var(--hairline-soft);
+      margin-bottom: var(--s-md);
+    }
+    .ch-info { display: flex; align-items: center; gap: 10px; }
+    .ch-avatar { width: 36px; height: 36px; border-radius: var(--r-full); flex-shrink: 0; }
+    .ch-name { font-size: 14px; font-weight: 600; color: var(--ink); }
+    .ch-sub { font-size: 12px; color: var(--muted); }
+    .btn-follow {
+      height: 34px; padding: 0 16px; border-radius: var(--r-full);
+      background: var(--ink); color: white;
+      font-size: 13px; font-weight: 600; border: none; cursor: pointer;
+    }
+    .btn-follow.following {
+      background: var(--surface-soft); color: var(--ink);
+      border: 1px solid var(--hairline);
+    }
+
+    /* Action row */
+    .actions-row {
+      display: flex; justify-content: space-around;
+      padding: var(--s-sm) 0 var(--s-md);
+      border-bottom: 1px solid var(--hairline-soft); margin-bottom: var(--s-md);
+    }
+    .act-btn { display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; }
+    .act-icon {
+      width: 44px; height: 44px; border-radius: var(--r-full);
+      background: var(--surface-soft); display: flex; align-items: center; justify-content: center;
+    }
+    .act-icon.on { background: #ffd1da; }
+    .act-icon svg { width: 18px; height: 18px; stroke: var(--ink); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .act-icon.on svg { stroke: var(--primary); }
+    .act-label { font-size: 11px; color: var(--muted); font-weight: 500; }
+
+    /* Episode nav box */
+    .ep-nav-box {
+      background: var(--surface-soft); border-radius: var(--r-md);
+      padding: var(--s-md); margin-bottom: var(--s-md);
+    }
+    .ep-nav-top {
+      display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;
+    }
+    .ep-info-label { font-size: 13px; font-weight: 700; color: var(--ink); }
+    .ep-info-count { font-size: 13px; color: var(--muted); }
+    .ep-progress {
+      height: 3px; background: var(--hairline); border-radius: var(--r-full);
+      margin-bottom: 12px; overflow: hidden;
+    }
+    .ep-progress-fill { height: 100%; background: var(--primary); border-radius: var(--r-full); }
+    .ep-btn-row { display: flex; gap: 8px; }
+    .ep-btn {
+      flex: 1; height: 44px; border-radius: var(--r-sm);
+      border: 1px solid var(--hairline); background: var(--canvas);
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      font-size: 13px; font-weight: 600; color: var(--ink); cursor: pointer;
+    }
+    .ep-btn svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2.5; stroke-linecap: round; }
+    .ep-btn.primary { background: var(--primary); color: white; border-color: var(--primary); }
+
+    /* Tabs */
+    .tabs-bar {
+      display: flex; border-bottom: 1px solid var(--hairline); margin-bottom: var(--s-md);
+    }
+    .tab-item {
+      flex: 1; height: 44px; display: flex; align-items: center; justify-content: center;
+      font-size: 14px; font-weight: 500; color: var(--muted); cursor: pointer;
+    }
+    .tab-item.active { color: var(--ink); border-bottom: 2px solid var(--ink); }
+
+    /* ============================================================
+       SCREEN 4 — SERIES PAGE
+    ============================================================ */
+    .series-banner {
+      width: 100%; aspect-ratio: 21/9; position: relative; overflow: hidden;
+    }
+    .series-banner-grad {
+      position: absolute; bottom: 0; left: 0; right: 0; height: 65%;
+      background: linear-gradient(to top, var(--canvas), transparent);
+    }
+    .series-info {
+      padding: 0 var(--s-base) var(--s-md);
+      margin-top: -20px; position: relative;
+    }
+    .status-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--surface-soft); border-radius: var(--r-full);
+      padding: 4px 12px; font-size: 12px; font-weight: 600;
+      color: var(--ink); margin-bottom: 8px;
+    }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; }
+    .series-title { font-size: 22px; font-weight: 700; color: var(--ink); line-height: 1.2; margin-bottom: 8px; }
+    .series-genre-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+    .series-stats {
+      display: flex; align-items: center; gap: 0;
+      background: var(--surface-soft); border-radius: var(--r-md);
+      padding: var(--s-md) 0; margin-bottom: var(--s-md);
+    }
+    .stat-cell {
+      flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px;
+      border-right: 1px solid var(--hairline);
+    }
+    .stat-cell:last-child { border-right: none; }
+    .stat-val { font-size: 16px; font-weight: 700; color: var(--ink); }
+    .stat-lbl { font-size: 11px; color: var(--muted); font-weight: 500; }
+    .series-actions { display: flex; gap: 8px; margin-bottom: var(--s-base); }
+    .btn-primary-full {
+      flex: 1; height: 48px; background: var(--primary); color: white;
+      border-radius: var(--r-sm); font-size: 15px; font-weight: 600;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      border: none; cursor: pointer;
+    }
+    .btn-primary-full svg { width: 18px; height: 18px; fill: white; }
+    .btn-icon-only {
+      width: 48px; height: 48px; background: var(--canvas);
+      border: 1px solid var(--hairline); border-radius: var(--r-sm);
+      display: flex; align-items: center; justify-content: center; cursor: pointer;
+    }
+    .btn-icon-only svg { width: 20px; height: 20px; stroke: var(--ink); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+    /* Episode list */
+    .ep-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px var(--s-base);
+      border-bottom: 1px solid var(--hairline-soft); cursor: pointer;
+    }
+    .ep-num-badge {
+      width: 28px; height: 28px; border-radius: 6px;
+      background: var(--surface-soft); flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 700; color: var(--muted);
+    }
+    .ep-num-badge.now { background: var(--primary); color: white; }
+    .ep-thumb-mini { width: 80px; height: 45px; border-radius: 6px; flex-shrink: 0; }
+    .ep-item-info h5 { font-size: 13px; font-weight: 600; color: var(--ink); line-height: 1.3; margin-bottom: 2px; }
+    .ep-item-info span { font-size: 12px; color: var(--muted); }
+
+    /* ============================================================
+       SCREEN 5 — SEARCH
+    ============================================================ */
+    .search-active-bar {
+      margin: var(--s-sm) var(--s-base);
+      height: 48px; background: var(--surface-soft);
+      border-radius: var(--r-full);
+      border: 2px solid var(--ink);
+      display: flex; align-items: center;
+      padding: 0 var(--s-base); gap: 10px;
+    }
+    .search-active-bar svg { width: 16px; height: 16px; stroke: var(--muted); fill: none; stroke-width: 2; flex-shrink: 0; }
+    .search-active-bar .typed { font-size: 15px; color: var(--ink); font-weight: 500; }
+    .search-active-bar .cursor { display: inline-block; width: 2px; height: 18px; background: var(--primary); margin-left: 1px; animation: blink 1s infinite; }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+    .search-cancel { font-size: 14px; font-weight: 500; color: var(--ink); padding: 0 var(--s-base) 0 0; cursor: pointer; white-space: nowrap; }
+
+    .search-filter-row {
+      display: flex; gap: 8px; padding: 8px var(--s-base) var(--s-md);
+      overflow-x: auto; scrollbar-width: none;
+    }
+    .filter-chip {
+      flex-shrink: 0; height: 32px; padding: 0 14px;
+      border-radius: var(--r-full); font-size: 13px; font-weight: 500;
+      border: 1px solid var(--hairline); background: var(--canvas); color: var(--ink);
+      display: flex; align-items: center; gap: 4px; cursor: pointer;
+    }
+    .filter-chip.active { background: var(--ink); color: white; border-color: var(--ink); }
+    .filter-chip svg { width: 12px; height: 12px; stroke: currentColor; fill: none; stroke-width: 2; }
+
+    .genre-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 var(--s-base) var(--s-base); }
+    .genre-cell {
+      height: 72px; border-radius: var(--r-md);
+      display: flex; align-items: flex-end; padding: 12px;
+      cursor: pointer; overflow: hidden; position: relative;
+    }
+    .genre-cell span { font-size: 15px; font-weight: 700; color: white; position: relative; z-index: 1; }
+    .genre-cell::after {
+      content: ''; position: absolute; inset: 0;
+      background: linear-gradient(to top, rgba(0,0,0,.5) 0%, transparent 60%);
+    }
+    .gc-romance  { background: linear-gradient(135deg, #f953c6, #b91d73); }
+    .gc-horror   { background: linear-gradient(135deg, #0a0a0a, #3d0000); }
+    .gc-ancient  { background: linear-gradient(135deg, #b8860b, #8b6914); }
+    .gc-comedy   { background: linear-gradient(135deg, #f7971e, #ffd200); }
+    .gc-mystery  { background: linear-gradient(135deg, #005c97, #363795); }
+    .gc-action   { background: linear-gradient(135deg, #c0392b, #8b0000); }
+
+    .search-results-label {
+      font-size: 13px; font-weight: 600; color: var(--muted);
+      padding: 0 var(--s-base) var(--s-sm); text-transform: uppercase; letter-spacing: 0.3px;
+    }
+
+    /* ============================================================
+       DESIGN TOKENS REFERENCE
+    ============================================================ */
+    .tokens-section {
+      background: var(--canvas);
+      padding: var(--s-section) var(--s-lg);
+      border-top: 1px solid var(--hairline);
+    }
+    .tokens-section h2 { font-size: 22px; font-weight: 700; margin-bottom: 4px; text-align: center; }
+    .tokens-section > p { text-align: center; color: var(--muted); font-size: 14px; margin-bottom: 40px; }
+    .tokens-grid { display: flex; flex-wrap: wrap; gap: 40px; max-width: 960px; margin: 0 auto; }
+    .token-group { flex: 1; min-width: 200px; }
+    .token-group h3 { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); margin-bottom: 12px; }
+    .swatch-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .swatch { width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--hairline); flex-shrink: 0; }
+    .swatch-info .name { font-size: 13px; font-weight: 500; color: var(--ink); }
+    .swatch-info .hex { font-size: 12px; color: var(--muted); font-family: monospace; }
+    .type-scale { width: 100%; }
+    .type-row { display: flex; align-items: baseline; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--hairline-soft); }
+    .type-row .sample { color: var(--ink); }
+    .type-row .spec { font-size: 12px; color: var(--muted); font-family: monospace; text-align: right; }
+
+    /* ============================================================
+       DESKTOP LAYOUT
+    ============================================================ */
+    .desktop-section {
+      background: #18181b;
+      padding: var(--s-section) var(--s-lg) 80px;
+    }
+    .desktop-section h2 { font-size: 22px; font-weight: 700; color: white; text-align: center; margin-bottom: 6px; }
+    .desktop-section > p { text-align: center; color: #888; font-size: 14px; margin-bottom: 32px; }
+    .desktop-frame {
+      background: var(--canvas); border-radius: 12px;
+      overflow: hidden; max-width: 1200px; margin: 0 auto;
+      box-shadow: 0 24px 80px rgba(0,0,0,.5);
+    }
+    /* Desktop nav */
+    .d-nav {
+      height: 64px; background: var(--canvas);
+      border-bottom: 1px solid var(--hairline);
+      display: flex; align-items: center;
+      padding: 0 var(--s-xl); gap: var(--s-xl);
+    }
+    .d-nav .logo { font-size: 22px; }
+    .d-search-pill {
+      height: 44px; background: var(--canvas);
+      border-radius: var(--r-full);
+      border: 1px solid var(--hairline); box-shadow: var(--shadow);
+      display: flex; align-items: center;
+      padding: 0 14px; gap: 8px; flex: 1; max-width: 420px;
+    }
+    .d-search-pill svg { width: 16px; height: 16px; stroke: var(--muted); fill: none; stroke-width: 2; }
+    .d-search-pill span { font-size: 14px; color: var(--muted); flex: 1; }
+    .d-orb {
+      width: 30px; height: 30px; background: var(--primary);
+      border-radius: var(--r-full); display: flex; align-items: center; justify-content: center;
+    }
+    .d-orb svg { width: 13px; height: 13px; stroke: white; fill: none; stroke-width: 2.5; }
+    .d-nav-links { display: flex; gap: var(--s-lg); margin-left: auto; }
+    .d-nav-link { font-size: 14px; font-weight: 500; color: var(--muted); cursor: pointer; }
+    .d-nav-link.active { color: var(--ink); font-weight: 600; }
+    .d-avatar { width: 36px; height: 36px; border-radius: var(--r-full); background: linear-gradient(135deg, var(--primary), #ff8c00); flex-shrink: 0; }
+
+    /* Desktop body */
+    .d-body { padding: var(--s-xl); }
+    .d-genre-row { display: flex; gap: 8px; margin-bottom: var(--s-lg); flex-wrap: wrap; }
+
+    /* Desktop hero grid */
+    .d-hero { display: grid; grid-template-columns: 1fr 360px; gap: var(--s-lg); margin-bottom: var(--s-xl); }
+    .d-hero-main {
+      aspect-ratio: 16/9; border-radius: var(--r-md);
+      overflow: hidden; position: relative; cursor: pointer;
+    }
+    .d-hero-main .feat-badge { font-size: 12px; }
+    .d-hero-caption {
+      position: absolute; bottom: 0; left: 0; right: 0;
+      padding: var(--s-lg);
+      background: linear-gradient(to top, rgba(0,0,0,.8) 0%, transparent 100%);
+    }
+    .d-hero-caption h3 { font-size: 18px; font-weight: 700; color: white; line-height: 1.3; margin-bottom: 6px; }
+    .d-hero-caption p { font-size: 13px; color: rgba(255,255,255,.75); }
+    .d-hero-side { display: flex; flex-direction: column; gap: 12px; }
+    .d-side-card { display: flex; gap: 12px; cursor: pointer; }
+    .d-side-thumb { width: 110px; height: 62px; border-radius: var(--r-sm); flex-shrink: 0; }
+    .d-side-info h4 { font-size: 13px; font-weight: 600; color: var(--ink); line-height: 1.3; margin-bottom: 3px; }
+    .d-side-info p { font-size: 12px; color: var(--muted); }
+
+    /* Desktop card grid */
+    .d-section-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 16px; }
+    .d-section-head h3 { font-size: 20px; font-weight: 700; color: var(--ink); }
+    .d-section-head a { font-size: 14px; font-weight: 500; color: var(--primary); text-decoration: underline; cursor: pointer; }
+    .d-card-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--s-base); }
+    .d-vcard { cursor: pointer; }
+    .d-vthumb { width: 100%; aspect-ratio: 16/9; border-radius: var(--r-sm); margin-bottom: 8px; position: relative; overflow: hidden; }
+    .d-vthumb .dur { position: absolute; bottom: 5px; right: 5px; background: rgba(0,0,0,.78); color: white; font-size: 11px; font-weight: 500; padding: 2px 5px; border-radius: 4px; }
+    .d-vcard h4 { font-size: 13px; font-weight: 600; color: var(--ink); line-height: 1.3; margin-bottom: 3px; }
+    .d-vcard p { font-size: 12px; color: var(--muted); }
+  </style>
 </head>
 <body>
 
-<!-- NAVBAR -->
-<nav class="navbar">
-  <div class="logo" onclick="showHome()">CalaTube</div>
-  <ul class="nav-links">
-    <li><a class="active" onclick="showHome()">Trang chủ</a></li>
-    <li><a>Series</a></li>
-    <li><a>Thể loại</a></li>
-    <li><a>Bảng xếp hạng</a></li>
-    <li><a>Mới cập nhật</a></li>
-  </ul>
-  <div class="nav-right">
-    <div class="search-box">
-      <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-        <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
-      </svg>
-      <input type="text" placeholder="Tìm truyện, series...">
-    </div>
-    <button class="btn-login">Đăng nhập</button>
-  </div>
-</nav>
-
-<!-- ===== HOME PAGE ===== -->
-<div id="homePage">
-
-  <!-- HERO -->
-  <section class="hero">
-    <div class="hero-bg" style="background-image: url('https://img.youtube.com/vi/jNQXAC9IVRw/maxresdefault.jpg')"></div>
-    <div class="hero-overlay"></div>
-    <div class="hero-content fade-in">
-      <div class="hero-badge">Nổi bật tuần này</div>
-      <h1 class="hero-title">Yêu Nhầm Soái Ca<br>Phòng Bên</h1>
-      <div class="hero-meta">
-        <span class="genre-tag">Tình cảm</span>
-        <span>
-          <svg width="12" height="12" fill="currentColor" viewBox="0 0 20 20"><path d="M10 12a2 2 0 100-4 2 2 0 000 4z"/><path fill-rule="evenodd" d="M.458 10C1.732 5.943 5.522 3 10 3s8.268 2.943 9.542 7c-1.274 4.057-5.064 7-9.542 7S1.732 14.057.458 10zM14 10a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
-          2.4M lượt xem
-        </span>
-        <span>
-          <svg width="12" height="12" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z"/></svg>
-          24 tập • Hoàn thành
-        </span>
-      </div>
-      <p class="hero-desc">Câu chuyện tình yêu hài hước và lãng mạn giữa cô gái vụng về và chàng soái ca lạnh lùng sống cùng chung cư. Mỗi ngày là một cuộc phiêu lưu mới...</p>
-      <div class="hero-actions">
-        <button class="btn-primary" onclick="showVideo()">
-          <svg width="16" height="16" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z"/></svg>
-          Xem ngay • Tập 1
-        </button>
-        <button class="btn-secondary">
-          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/></svg>
-          Lưu series
-        </button>
-      </div>
-    </div>
-    <div class="hero-dots">
-      <div class="dot active"></div>
-      <div class="dot"></div>
-      <div class="dot"></div>
-      <div class="dot"></div>
-    </div>
-  </section>
-
-  <!-- GENRE PILLS -->
-  <div class="genre-row">
-    <div class="genre-pill active">Tất cả</div>
-    <div class="genre-pill">❤️ Tình cảm</div>
-    <div class="genre-pill">👻 Kinh dị</div>
-    <div class="genre-pill">⚔️ Cổ trang</div>
-    <div class="genre-pill">😂 Hài hước</div>
-    <div class="genre-pill">🔍 Trinh thám</div>
-    <div class="genre-pill">💼 Đô thị</div>
-    <div class="genre-pill">🎭 Drama</div>
-    <div class="genre-pill">🌸 Thanh xuân</div>
-  </div>
-
-  <!-- VIDEO MỚI NHẤT -->
-  <section class="section">
-    <div class="section-header">
-      <h2 class="section-title">🔥 Video mới nhất</h2>
-      <a class="section-more">Xem tất cả →</a>
-    </div>
-    <div class="carousel-wrap">
-      <button class="carousel-btn prev" onclick="scroll(this,-1)">‹</button>
-      <div class="carousel" id="newVideos">
-        <!-- Cards generated by JS -->
-      </div>
-      <button class="carousel-btn next" onclick="scroll(this,1)">›</button>
-    </div>
-  </section>
-
-  <!-- TWO COLUMN -->
-  <div class="two-col" style="margin-top:32px;">
-    <div class="col-left">
-      <!-- SERIES NỔI BẬT -->
-      <section class="section" style="padding-left:0;padding-right:0;">
-        <div class="section-header">
-          <h2 class="section-title">📚 Series đang hot</h2>
-          <a class="section-more">Xem tất cả →</a>
-        </div>
-        <div class="carousel-wrap">
-          <div class="carousel" id="seriesList">
-            <!-- Series cards -->
-          </div>
-        </div>
-      </section>
-
-      <!-- VIDEO XEM NHIỀU -->
-      <section class="section" style="padding-left:0;padding-right:0;margin-top:8px;">
-        <div class="section-header">
-          <h2 class="section-title">👁 Xem nhiều nhất</h2>
-          <a class="section-more">Xem tất cả →</a>
-        </div>
-        <div class="carousel-wrap">
-          <div class="carousel" id="topVideos">
-          </div>
-        </div>
-      </section>
-    </div>
-
-    <div class="col-right">
-      <!-- BẢNG XẾP HẠNG -->
-      <div class="sidebar-title">🏆 Bảng xếp hạng tuần</div>
-      <div class="top-list" id="topChart"></div>
-    </div>
-  </div>
-
-</div><!-- end homePage -->
-
-<!-- ===== VIDEO PAGE ===== -->
-<div id="videoPage">
-  <div class="video-page-wrap">
-    <!-- LEFT: PLAYER + INFO -->
-    <div class="player-box">
-      <!-- Iframe Player -->
-      <div class="iframe-wrap">
-        <iframe
-          src="https://www.youtube-nocookie.com/embed/jNQXAC9IVRw?rel=0&modestbranding=1&autoplay=0"
-          allowfullscreen
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture">
-        </iframe>
-      </div>
-
-      <!-- Series Navigation -->
-      <div class="series-nav" style="margin-top:16px;">
-        <div class="series-nav-info">
-          <strong>Yêu Nhầm Soái Ca Phòng Bên</strong>
-          <p>Tập 3 / 24 • Còn 21 tập</p>
-        </div>
-        <div class="nav-arrows">
-          <button class="nav-arrow" disabled title="Tập trước">‹</button>
-          <button class="nav-arrow" title="Tập sau" onclick="showToast('Chuyển sang tập 4')">›</button>
-        </div>
-      </div>
-
-      <!-- Video Info -->
-      <div class="video-info">
-        <h1 class="video-page-title">Tập 3: Cuộc Gặp Gỡ Định Mệnh Trên Thang Máy</h1>
-        <div class="video-page-meta">
-          <span class="genre-tag">Tình cảm</span>
-          <div class="view-count">
-            <svg width="14" height="14" fill="currentColor" viewBox="0 0 20 20"><path d="M10 12a2 2 0 100-4 2 2 0 000 4z"/><path fill-rule="evenodd" d="M.458 10C1.732 5.943 5.522 3 10 3s8.268 2.943 9.542 7c-1.274 4.057-5.064 7-9.542 7S1.732 14.057.458 10zM14 10a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
-            342K lượt xem
-          </div>
-          <div class="view-count">
-            <svg width="14" height="14" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z"/></svg>
-            15:30
-          </div>
-          <div class="action-btns">
-            <button class="action-btn" id="likeBtn" onclick="toggleLike()">
-              <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
-              Yêu thích
-            </button>
-            <button class="action-btn" onclick="showToast('Đã sao chép link chia sẻ!')">
-              <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
-              Chia sẻ
-            </button>
-          </div>
-        </div>
-
-        <p class="video-desc">
-          Sau chuỗi ngày vụng về gây rắc rối, Minh Châu lại vô tình kẹt thang máy cùng Tuấn Kiệt — chàng soái ca lạnh lùng mà cô đã nghe tiếng bao lâu. Trong 30 phút chờ đợi, hai người lần đầu tiên thực sự nhìn thấy nhau...
-        </p>
-
-        <div class="video-tags">
-          <span class="tag">#tinhcam</span>
-          <span class="tag">#romcom</span>
-          <span class="tag">#soaica</span>
-          <span class="tag">#chungcu</span>
-          <span class="tag">#haihuoc</span>
-        </div>
-      </div>
-
-      <!-- RELATED VIDEOS -->
-      <div style="margin-top: 24px;">
-        <div class="related-title">Có thể bạn thích</div>
-        <div class="related-list" id="relatedList"></div>
-      </div>
-    </div>
-
-    <!-- RIGHT: PLAYLIST -->
-    <div>
-      <div class="playlist">
-        <div class="playlist-header">
-          <span>📋 Danh sách tập</span>
-          <span class="playlist-progress">3 / 24</span>
-        </div>
-        <div class="playlist-list" id="playlistItems"></div>
-      </div>
-    </div>
-  </div>
-</div><!-- end videoPage -->
-
-<!-- FOOTER -->
-<footer>
-  <div class="footer-grid">
-    <div class="footer-brand">
-      <div class="logo" style="font-size:1.3rem;">CalaTube</div>
-      <p>Nền tảng xem truyện video ngắn hàng đầu. Tổng hợp hàng nghìn video truyện hay từ YouTube, phân loại rõ ràng theo thể loại và series.</p>
-    </div>
-    <div class="footer-col">
-      <h4>Khám phá</h4>
-      <ul>
-        <li><a>Trang chủ</a></li>
-        <li><a>Series mới</a></li>
-        <li><a>Bảng xếp hạng</a></li>
-        <li><a>Đã hoàn thành</a></li>
-      </ul>
-    </div>
-    <div class="footer-col">
-      <h4>Thể loại</h4>
-      <ul>
-        <li><a>Tình cảm</a></li>
-        <li><a>Kinh dị</a></li>
-        <li><a>Cổ trang</a></li>
-        <li><a>Hài hước</a></li>
-      </ul>
-    </div>
-    <div class="footer-col">
-      <h4>Hỗ trợ</h4>
-      <ul>
-        <li><a>Giới thiệu</a></li>
-        <li><a>Liên hệ</a></li>
-        <li><a>Chính sách</a></li>
-        <li><a>Đề xuất video</a></li>
-      </ul>
-    </div>
-  </div>
-  <div class="footer-bottom">
-    <span>© 2025 CalaTube. Tất cả video thuộc bản quyền kênh gốc trên YouTube.</span>
-    <span>Made with ❤️ in Vietnam</span>
-  </div>
-</footer>
-
-<!-- TOAST -->
-<div class="toast" id="toast">
-  <svg width="16" height="16" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"/></svg>
-  <span id="toastMsg"></span>
+<!-- ================================================================
+     PAGE HEADER
+================================================================ -->
+<div class="page-header">
+  <div class="logo-text">CalaTube</div>
+  <p>Xem truyện theo cách mới</p>
+  <span class="tag">UI Mockup · Mobile First · Airbnb Design System</span>
 </div>
 
-<script>
-// ===== DATA =====
-const videoData = [
-  { id:'jNQXAC9IVRw', title:'Yêu Nhầm Soái Ca Phòng Bên - Tập 1', genre:'Tình cảm', ep:'Tập 1/24', views:'1.2M', duration:'12:45', badge:'hot' },
-  { id:'dQw4w9WgXcQ', title:'Đêm Cuối Cùng Bên Anh', genre:'Drama', ep:'Full', views:'890K', duration:'18:20', badge:'new' },
-  { id:'9bZkp7q19f0', title:'Bẫy Ngọt Ngào - Tập 5', genre:'Trinh thám', ep:'Tập 5/12', views:'456K', duration:'15:10', badge:'' },
-  { id:'kJQP7kiw5Fk', title:'Cô Gái Từ Quá Khứ', genre:'Cổ trang', ep:'Tập 2/8', views:'234K', duration:'22:30', badge:'new' },
-  { id:'RgKAFK5djSk', title:'Anh Chỉ Cần Em Thôi', genre:'Tình cảm', ep:'Full', views:'3.1M', duration:'14:55', badge:'hot' },
-  { id:'hT_nvWreIhg', title:'Bức Thư Bí Ẩn - Tập 3', genre:'Kinh dị', ep:'Tập 3/6', views:'178K', duration:'20:15', badge:'' },
-  { id:'OPf0YbXqDm0', title:'Ngày Em Trở Về', genre:'Thanh xuân', ep:'Full', views:'567K', duration:'16:40', badge:'new' },
-  { id:'pRpeEdMmmQ0', title:'Tình Yêu Không Biên Giới', genre:'Tình cảm', ep:'Tập 8/20', views:'892K', duration:'13:25', badge:'' },
-];
+<!-- ================================================================
+     MOBILE SCREENS
+================================================================ -->
+<div class="screens-section">
+  <div class="screens-label">Mobile — 375px</div>
+  <div class="screens-row">
 
-const seriesData = [
-  { id:'s1', title:'Yêu Nhầm Soái Ca Phòng Bên', genre:'Tình cảm', eps:24, status:'complete', views:'2.4M', yt:'jNQXAC9IVRw' },
-  { id:'s2', title:'Bẫy Ngọt Ngào', genre:'Trinh thám', eps:12, status:'ongoing', views:'1.1M', yt:'9bZkp7q19f0' },
-  { id:'s3', title:'Cô Gái Từ Quá Khứ', genre:'Cổ trang', eps:8, status:'complete', views:'780K', yt:'kJQP7kiw5Fk' },
-  { id:'s4', title:'Đêm Định Mệnh', genre:'Kinh dị', eps:6, status:'ongoing', views:'456K', yt:'dQw4w9WgXcQ' },
-  { id:'s5', title:'Tình Yêu Không Biên Giới', genre:'Tình cảm', eps:20, status:'ongoing', views:'1.8M', yt:'pRpeEdMmmQ0' },
-];
+    <!-- ── SCREEN 1: TRANG CHỦ ── -->
+    <div class="phone-wrap">
+      <div class="screen-name">① Trang chủ</div>
+      <div class="phone">
+        <div class="status-bar">
+          <span>9:41</span>
+          <div class="status-icons">
+            <svg width="16" height="12" viewBox="0 0 16 12" fill="var(--ink)"><rect x="0" y="3" width="3" height="9" rx="0.5"/><rect x="4.5" y="2" width="3" height="10" rx="0.5"/><rect x="9" y="0" width="3" height="12" rx="0.5"/><rect x="13.5" y="0" width="2.5" height="12" rx="0.5" opacity=".3"/></svg>
+            <svg width="16" height="12" viewBox="0 0 24 12" fill="none" stroke="var(--ink)" stroke-width="1.5"><rect x="1" y="1" width="20" height="10" rx="2"/><rect x="22" y="3.5" width="2" height="5" rx="1" fill="var(--ink)"/><rect x="2.5" y="2.5" width="15" height="7" rx="1" fill="var(--ink)"/></svg>
+          </div>
+        </div>
+        <div class="screen-body">
+          <!-- Top nav -->
+          <div class="top-nav">
+            <span class="logo">CalaTube</span>
+            <div class="nav-icons">
+              <button class="icon-btn">
+                <svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+              </button>
+              <button class="icon-btn">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+              </button>
+            </div>
+          </div>
 
-const topData = [
-  { title:'Anh Chỉ Cần Em Thôi', genre:'Tình cảm', views:'3.1M', yt:'RgKAFK5djSk' },
-  { title:'Yêu Nhầm Soái Ca Phòng Bên', genre:'Romance', views:'2.4M', yt:'jNQXAC9IVRw' },
-  { title:'Tình Yêu Không Biên Giới', genre:'Tình cảm', views:'1.8M', yt:'pRpeEdMmmQ0' },
-  { title:'Bẫy Ngọt Ngào', genre:'Trinh thám', views:'1.1M', yt:'9bZkp7q19f0' },
-  { title:'Ngày Em Trở Về', genre:'Thanh xuân', views:'567K', yt:'OPf0YbXqDm0' },
-  { title:'Đêm Cuối Cùng Bên Anh', genre:'Drama', views:'890K', yt:'dQw4w9WgXcQ' },
-  { title:'Cô Gái Từ Quá Khứ', genre:'Cổ trang', views:'780K', yt:'kJQP7kiw5Fk' },
-];
+          <!-- Search pill -->
+          <div class="search-pill">
+            <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <span>Tìm truyện, series, thể loại…</span>
+            <div class="orb">
+              <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            </div>
+          </div>
 
-const relatedData = [
-  { title:'Anh Chỉ Cần Em Thôi', genre:'Tình cảm', views:'3.1M', dur:'14:55', yt:'RgKAFK5djSk' },
-  { title:'Đêm Cuối Cùng Bên Anh', genre:'Drama', views:'890K', dur:'18:20', yt:'dQw4w9WgXcQ' },
-  { title:'Ngày Em Trở Về', genre:'Thanh xuân', views:'567K', dur:'16:40', yt:'OPf0YbXqDm0' },
-  { title:'Tình Yêu Không Biên Giới', genre:'Tình cảm', views:'1.8M', dur:'13:25', yt:'pRpeEdMmmQ0' },
-];
+          <!-- Genre tabs -->
+          <div class="genre-scroll">
+            <div class="genre-chip active">Tất cả</div>
+            <div class="genre-chip">Tình cảm</div>
+            <div class="genre-chip">Kinh dị</div>
+            <div class="genre-chip">Cổ trang</div>
+            <div class="genre-chip">Hài hước</div>
+            <div class="genre-chip">Trinh thám</div>
+          </div>
 
-const playlistEps = [
-  { ep:1, title:'Người Hàng Xóm Bí Ẩn', dur:'12:45' },
-  { ep:2, title:'Cuộc Chiến Bãi Đỗ Xe', dur:'14:20' },
-  { ep:3, title:'Cuộc Gặp Gỡ Định Mệnh Trên Thang Máy', dur:'15:30', current:true },
-  { ep:4, title:'Bữa Tối Vô Tình', dur:'13:10' },
-  { ep:5, title:'Bí Mật Bị Tiết Lộ', dur:'16:45' },
-  { ep:6, title:'Ngày Mưa Đầu Tiên', dur:'12:55' },
-  { ep:7, title:'Khoảnh Khắc Không Ngờ Tới', dur:'15:20' },
-  { ep:8, title:'Ranh Giới Mờ Nhạt', dur:'14:40' },
-];
+          <!-- Featured card -->
+          <div class="featured-card">
+            <div class="feat-thumb g4">
+              <span class="feat-badge">Nổi bật</span>
+              <div class="feat-heart">
+                <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+              </div>
+              <div class="play-circle">
+                <svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+              </div>
+            </div>
+            <div class="feat-meta">
+              <div class="feat-title">Yêu Em Từ Khoảnh Khắc Ấy — Tập 1</div>
+              <div class="feat-row">
+                <span class="genre-tag">Tình cảm</span>
+                <span class="genre-tag">Series · 24 tập</span>
+                <span>1.2M lượt xem</span>
+              </div>
+            </div>
+          </div>
 
-// ===== RENDER FUNCTIONS =====
-function ytThumb(id, q='mqdefault') {
-  return `https://img.youtube.com/vi/${id}/${q}.jpg`;
-}
+          <!-- Mới nhất -->
+          <div class="sec-head"><span class="sec-title">Mới nhất</span><span class="sec-more">Xem thêm</span></div>
+          <div class="h-scroll">
+            <div class="vcard">
+              <div class="vcard-thumb g2"><span class="dur">22:14</span></div>
+              <h4>Bóng Tối Và Ánh Sáng</h4>
+              <div class="vmeta">Kinh dị · 856K xem</div>
+            </div>
+            <div class="vcard">
+              <div class="vcard-thumb g8"><span class="ep-dot">Tập 3</span><span class="dur">18:42</span></div>
+              <h4>Hoàng Hậu Trở Về</h4>
+              <div class="vmeta">Cổ trang · 2.1M xem</div>
+            </div>
+            <div class="vcard">
+              <div class="vcard-thumb g9"><span class="dur">31:05</span></div>
+              <h4>Vụ Án Số 7</h4>
+              <div class="vmeta">Trinh thám · 443K xem</div>
+            </div>
+          </div>
 
-function renderVideoCard(v, onclick='showVideo()') {
-  const badge = v.badge === 'hot' ? `<span class="badge badge-hot">🔥 Hot</span>`
-    : v.badge === 'new' ? `<span class="badge badge-new">NEW</span>` : '';
-  return `
-  <div class="video-card" onclick="${onclick}">
-    <div class="card-thumb">
-      <img src="${ytThumb(v.id)}" alt="${v.title}" loading="lazy" onerror="this.src='https://placehold.co/220x308/12121f/7c3aed?text=Video'">
-      <div class="card-overlay"></div>
-      <div class="card-play">
-        <svg width="18" height="18" fill="white" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z"/></svg>
+          <div class="divider-band"></div>
+
+          <!-- Đang hot -->
+          <div class="sec-head"><span class="sec-title">🔥 Đang hot</span><span class="sec-more">Xem thêm</span></div>
+          <div class="h-scroll">
+            <div class="vcard">
+              <div class="vcard-thumb g5"><span class="ep-dot">Tập 12</span><span class="dur">24:30</span></div>
+              <h4>Huyết Chiến Giang Hồ</h4>
+              <div class="vmeta">Hành động · 3.4M xem</div>
+            </div>
+            <div class="vcard">
+              <div class="vcard-thumb g1"><span class="dur">15:20</span></div>
+              <h4>Ông Hàng Xóm Kỳ Lạ</h4>
+              <div class="vmeta">Hài hước · 980K xem</div>
+            </div>
+            <div class="vcard">
+              <div class="vcard-thumb g7"><span class="ep-dot">Tập 5</span><span class="dur">27:11</span></div>
+              <h4>Mối Tình Đầu Tiên</h4>
+              <div class="vmeta">Tình cảm · 1.7M xem</div>
+            </div>
+          </div>
+
+          <!-- Bottom nav -->
+          <div class="bottom-nav">
+            <div class="bnav-item active">
+              <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+              <span>Trang chủ</span>
+            </div>
+            <div class="bnav-item">
+              <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <span>Tìm kiếm</span>
+            </div>
+            <div class="bnav-item">
+              <svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+              <span>Yêu thích</span>
+            </div>
+            <div class="bnav-item">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+              <span>Tài khoản</span>
+            </div>
+          </div>
+        </div><!-- /screen-body -->
       </div>
-      <div class="card-badges">
-        ${badge}
-        ${v.ep ? `<span class="badge badge-ep">${v.ep}</span>` : ''}
+    </div><!-- /phone-wrap -->
+
+
+    <!-- ── SCREEN 2: VIDEO PLAYER (TRUYỆN ĐƠN) ── -->
+    <div class="phone-wrap">
+      <div class="screen-name">② Xem video — Truyện đơn</div>
+      <div class="phone">
+        <div class="status-bar" style="background:#000;color:white;">
+          <span>9:41</span>
+          <div class="status-icons">
+            <svg width="16" height="12" viewBox="0 0 16 12" fill="white"><rect x="0" y="3" width="3" height="9" rx="0.5"/><rect x="4.5" y="2" width="3" height="10" rx="0.5"/><rect x="9" y="0" width="3" height="12" rx="0.5"/></svg>
+            <svg width="16" height="12" viewBox="0 0 24 12" fill="none" stroke="white" stroke-width="1.5"><rect x="1" y="1" width="20" height="10" rx="2"/><rect x="22" y="3.5" width="2" height="5" rx="1" fill="white"/><rect x="2.5" y="2.5" width="13" height="7" rx="1" fill="white"/></svg>
+          </div>
+        </div>
+        <div class="screen-body">
+          <!-- Player -->
+          <div class="player-area g3">
+            <div class="player-overlay">
+              <div class="player-play">
+                <svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+              </div>
+            </div>
+            <div class="player-back">
+              <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+            </div>
+            <div class="player-more">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg>
+            </div>
+          </div>
+
+          <!-- Player body -->
+          <div class="player-body">
+            <div class="player-title">Bóng Tối Và Ánh Sáng</div>
+            <div class="player-meta">
+              <span class="genre-tag">Kinh dị</span>
+              <span class="meta-pill">
+                <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                856K lượt xem
+              </span>
+              <span class="meta-pill">22:14</span>
+            </div>
+
+            <!-- Channel -->
+            <div class="channel-row">
+              <div class="ch-info">
+                <div class="ch-avatar g8"></div>
+                <div>
+                  <div class="ch-name">Truyện Audio Việt</div>
+                  <div class="ch-sub">1.2M người theo dõi</div>
+                </div>
+              </div>
+              <button class="btn-follow">Theo dõi</button>
+            </div>
+
+            <!-- Actions -->
+            <div class="actions-row">
+              <div class="act-btn">
+                <div class="act-icon on">
+                  <svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                </div>
+                <span class="act-label">Yêu thích</span>
+              </div>
+              <div class="act-btn">
+                <div class="act-icon">
+                  <svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+                </div>
+                <span class="act-label">Chia sẻ</span>
+              </div>
+              <div class="act-btn">
+                <div class="act-icon">
+                  <svg viewBox="0 0 24 24"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
+                </div>
+                <span class="act-label">Báo cáo</span>
+              </div>
+              <div class="act-btn">
+                <div class="act-icon">
+                  <svg viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+                </div>
+                <span class="act-label">Lưu sau</span>
+              </div>
+            </div>
+
+            <!-- Tabs -->
+            <div class="tabs-bar">
+              <div class="tab-item active">Mô tả</div>
+              <div class="tab-item">Bình luận <span style="color:var(--muted);font-size:12px;">(48)</span></div>
+              <div class="tab-item">Liên quan</div>
+            </div>
+
+            <!-- Description -->
+            <div style="font-size:14px;color:var(--body-text);line-height:1.6;margin-bottom:14px;">
+              Một câu chuyện kinh dị về người phụ nữ sống một mình trong căn nhà bí ẩn, nơi ánh đèn chưa bao giờ sáng đủ…
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <span class="genre-tag">#kinhdị</span>
+              <span class="genre-tag">#truyệnngắn</span>
+              <span class="genre-tag">#bímật</span>
+              <span class="genre-tag">#audiodrama</span>
+            </div>
+          </div>
+
+          <!-- Bottom nav -->
+          <div class="bottom-nav">
+            <div class="bnav-item"><svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>Trang chủ</span></div>
+            <div class="bnav-item"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><span>Tìm kiếm</span></div>
+            <div class="bnav-item active"><svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg><span>Yêu thích</span></div>
+            <div class="bnav-item"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg><span>Tài khoản</span></div>
+          </div>
+        </div>
       </div>
-      <span class="card-duration">${v.duration}</span>
     </div>
-    <div class="card-info">
-      <div class="card-genre">${v.genre}</div>
-      <div class="card-title">${v.title}</div>
-      <div class="card-meta">
-        <span>👁 ${v.views}</span>
-        <span style="color:var(--accent-light)">▶</span>
+
+
+    <!-- ── SCREEN 3: VIDEO PLAYER (SERIES) ── -->
+    <div class="phone-wrap">
+      <div class="screen-name">③ Xem video — Nhiều tập</div>
+      <div class="phone">
+        <div class="status-bar" style="background:#000;color:white;">
+          <span>9:41</span>
+          <div class="status-icons">
+            <svg width="16" height="12" viewBox="0 0 16 12" fill="white"><rect x="0" y="3" width="3" height="9" rx="0.5"/><rect x="4.5" y="2" width="3" height="10" rx="0.5"/><rect x="9" y="0" width="3" height="12" rx="0.5"/></svg>
+            <svg width="16" height="12" viewBox="0 0 24 12" fill="none" stroke="white" stroke-width="1.5"><rect x="1" y="1" width="20" height="10" rx="2"/><rect x="22" y="3.5" width="2" height="5" rx="1" fill="white"/><rect x="2.5" y="2.5" width="13" height="7" rx="1" fill="white"/></svg>
+          </div>
+        </div>
+        <div class="screen-body">
+          <!-- Player -->
+          <div class="player-area g8">
+            <div class="player-overlay">
+              <div class="player-play">
+                <svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+              </div>
+            </div>
+            <div class="player-back"><svg viewBox="0 0 24 24"><polyline stroke="white" fill="none" stroke-width="2.5" points="15 18 9 12 15 6"/></svg></div>
+            <div class="player-more"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1" fill="white" stroke="none"/><circle cx="12" cy="12" r="1" fill="white" stroke="none"/><circle cx="12" cy="19" r="1" fill="white" stroke="none"/></svg></div>
+          </div>
+
+          <div class="player-body">
+            <div class="player-title">Hoàng Hậu Trở Về — Tập 3</div>
+            <div class="player-meta">
+              <span class="genre-tag">Cổ trang</span>
+              <span class="genre-tag" style="background:#ffd1da;color:var(--primary);">Series · Tập 3/24</span>
+              <span class="meta-pill">
+                <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                2.1M xem
+              </span>
+            </div>
+
+            <!-- Channel -->
+            <div class="channel-row">
+              <div class="ch-info">
+                <div class="ch-avatar" style="background:linear-gradient(135deg,#b8860b,#614385);"></div>
+                <div>
+                  <div class="ch-name">Cổ Trang VN Official</div>
+                  <div class="ch-sub">3.5M người theo dõi</div>
+                </div>
+              </div>
+              <button class="btn-follow following">Đang theo</button>
+            </div>
+
+            <!-- Episode nav box -->
+            <div class="ep-nav-box">
+              <div class="ep-nav-top">
+                <span class="ep-info-label">Hoàng Hậu Trở Về</span>
+                <span class="ep-info-count">Tập 3 / 24</span>
+              </div>
+              <div class="ep-progress">
+                <div class="ep-progress-fill" style="width: 12.5%;"></div>
+              </div>
+              <div class="ep-btn-row">
+                <div class="ep-btn">
+                  <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+                  Tập trước
+                </div>
+                <div class="ep-btn primary">
+                  Tập sau
+                  <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+                </div>
+              </div>
+            </div>
+
+            <!-- Tabs -->
+            <div class="tabs-bar">
+              <div class="tab-item">Mô tả</div>
+              <div class="tab-item active">Các tập</div>
+              <div class="tab-item">Bình luận</div>
+            </div>
+
+            <!-- Episode list preview -->
+            <div class="ep-item">
+              <div class="ep-num-badge">1</div>
+              <div class="ep-thumb-mini g4"></div>
+              <div class="ep-item-info"><h5>Tập 1 — Ngày Trở Về</h5><span>18:30 · 1.8M xem</span></div>
+            </div>
+            <div class="ep-item">
+              <div class="ep-num-badge">2</div>
+              <div class="ep-thumb-mini g8"></div>
+              <div class="ep-item-info"><h5>Tập 2 — Bí Mật Hoàng Cung</h5><span>21:14 · 2.0M xem</span></div>
+            </div>
+            <div class="ep-item">
+              <div class="ep-num-badge now">3</div>
+              <div class="ep-thumb-mini" style="background:linear-gradient(135deg,#b8860b,#614385);"></div>
+              <div class="ep-item-info"><h5>Tập 3 — Kẻ Phản Bội</h5><span>18:42 · 2.1M xem</span></div>
+            </div>
+            <div class="ep-item" style="opacity:.6;">
+              <div class="ep-num-badge">4</div>
+              <div class="ep-thumb-mini g1"></div>
+              <div class="ep-item-info"><h5>Tập 4 — Cuộc Chiến Ngầm</h5><span>24:05 · 1.9M xem</span></div>
+            </div>
+          </div>
+
+          <!-- Bottom nav -->
+          <div class="bottom-nav">
+            <div class="bnav-item"><svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>Trang chủ</span></div>
+            <div class="bnav-item"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><span>Tìm kiếm</span></div>
+            <div class="bnav-item"><svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg><span>Yêu thích</span></div>
+            <div class="bnav-item"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg><span>Tài khoản</span></div>
+          </div>
+        </div>
       </div>
     </div>
-  </div>`;
-}
 
-function renderSeriesCard(s) {
-  const statusClass = s.status === 'ongoing' ? 'status-ongoing' : 'status-complete';
-  const statusText = s.status === 'ongoing' ? '🟢 Đang chiếu' : '✅ Hoàn thành';
-  return `
-  <div class="series-card" onclick="showVideo()">
-    <div class="series-thumb">
-      <img src="${ytThumb(s.yt, 'mqdefault')}" alt="${s.title}" onerror="this.src='https://placehold.co/280x175/12121f/7c3aed?text=Series'">
-      <div class="series-overlay">
-        <div style="color:white;font-size:2.5rem;">▶</div>
+
+    <!-- ── SCREEN 4: SERIES PAGE ── -->
+    <div class="phone-wrap">
+      <div class="screen-name">④ Trang Series</div>
+      <div class="phone">
+        <div class="status-bar"><span>9:41</span><div class="status-icons"><svg width="16" height="12" viewBox="0 0 16 12" fill="var(--ink)"><rect x="0" y="3" width="3" height="9" rx="0.5"/><rect x="4.5" y="2" width="3" height="10" rx="0.5"/><rect x="9" y="0" width="3" height="12" rx="0.5"/></svg><svg width="16" height="12" viewBox="0 0 24 12" fill="none" stroke="var(--ink)" stroke-width="1.5"><rect x="1" y="1" width="20" height="10" rx="2"/><rect x="22" y="3.5" width="2" height="5" rx="1" fill="var(--ink)"/><rect x="2.5" y="2.5" width="15" height="7" rx="1" fill="var(--ink)"/></svg></div></div>
+        <div class="screen-body">
+          <!-- Series banner -->
+          <div class="series-banner g8">
+            <div class="series-banner-grad"></div>
+            <!-- Back button -->
+            <div style="position:absolute;top:10px;left:12px;z-index:3;">
+              <div class="player-back"><svg viewBox="0 0 24 24"><polyline stroke="white" fill="none" stroke-width="2.5" points="15 18 9 12 15 6"/></svg></div>
+            </div>
+          </div>
+
+          <!-- Series info -->
+          <div class="series-info">
+            <div class="status-badge">
+              <div class="status-dot" style="background:#22c55e;"></div>
+              Đang chiếu
+            </div>
+            <div class="series-title">Hoàng Hậu Trở Về</div>
+            <div class="series-genre-row">
+              <span class="genre-tag">Cổ trang</span>
+              <span class="genre-tag">Tình cảm</span>
+              <span class="genre-tag">Drama</span>
+            </div>
+
+            <!-- Stats -->
+            <div class="series-stats">
+              <div class="stat-cell">
+                <span class="stat-val">24</span>
+                <span class="stat-lbl">Số tập</span>
+              </div>
+              <div class="stat-cell">
+                <span class="stat-val">2.1M</span>
+                <span class="stat-lbl">Lượt xem</span>
+              </div>
+              <div class="stat-cell">
+                <span class="stat-val">4.8</span>
+                <span class="stat-lbl">Đánh giá</span>
+              </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="series-actions">
+              <button class="btn-primary-full">
+                <svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                Xem Tập 3
+              </button>
+              <button class="btn-icon-only">
+                <svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+              </button>
+              <button class="btn-icon-only">
+                <svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="divider-band"></div>
+
+          <!-- Episode list -->
+          <div class="sec-head"><span class="sec-title">Danh sách tập</span><span class="sec-more">Sắp xếp</span></div>
+          <div class="ep-item">
+            <div class="ep-num-badge">1</div>
+            <div class="ep-thumb-mini g4"></div>
+            <div class="ep-item-info"><h5>Tập 1 — Ngày Trở Về</h5><span>18:30 · 1.8M xem</span></div>
+          </div>
+          <div class="ep-item">
+            <div class="ep-num-badge">2</div>
+            <div class="ep-thumb-mini g8"></div>
+            <div class="ep-item-info"><h5>Tập 2 — Bí Mật Hoàng Cung</h5><span>21:14 · 2.0M xem</span></div>
+          </div>
+          <div class="ep-item">
+            <div class="ep-num-badge now">3</div>
+            <div class="ep-thumb-mini" style="background:linear-gradient(135deg,#b8860b,#614385);"></div>
+            <div class="ep-item-info"><h5>Tập 3 — Kẻ Phản Bội ← Đang xem</h5><span>18:42 · 2.1M xem</span></div>
+          </div>
+          <div class="ep-item">
+            <div class="ep-num-badge">4</div>
+            <div class="ep-thumb-mini g1"></div>
+            <div class="ep-item-info"><h5>Tập 4 — Cuộc Chiến Ngầm</h5><span>24:05 · 1.9M xem</span></div>
+          </div>
+          <div class="ep-item">
+            <div class="ep-num-badge">5</div>
+            <div class="ep-thumb-mini g10"></div>
+            <div class="ep-item-info"><h5>Tập 5 — Lật Tẩy</h5><span>19:50 · 1.6M xem</span></div>
+          </div>
+
+          <!-- Bottom nav -->
+          <div class="bottom-nav">
+            <div class="bnav-item"><svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>Trang chủ</span></div>
+            <div class="bnav-item"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><span>Tìm kiếm</span></div>
+            <div class="bnav-item"><svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg><span>Yêu thích</span></div>
+            <div class="bnav-item"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg><span>Tài khoản</span></div>
+          </div>
+        </div>
       </div>
     </div>
-    <div class="series-info">
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
-        <span class="genre-tag">${s.genre}</span>
-        <span class="status-badge ${statusClass}">${statusText}</span>
-      </div>
-      <div class="series-title">${s.title}</div>
-      <div class="series-stats">
-        <span>📺 ${s.eps} tập</span>
-        <span>👁 ${s.views}</span>
+
+
+    <!-- ── SCREEN 5: TÌM KIẾM ── -->
+    <div class="phone-wrap">
+      <div class="screen-name">⑤ Tìm kiếm</div>
+      <div class="phone">
+        <div class="status-bar"><span>9:41</span><div class="status-icons"><svg width="16" height="12" viewBox="0 0 16 12" fill="var(--ink)"><rect x="0" y="3" width="3" height="9" rx="0.5"/><rect x="4.5" y="2" width="3" height="10" rx="0.5"/><rect x="9" y="0" width="3" height="12" rx="0.5"/></svg></div></div>
+        <div class="screen-body">
+          <!-- Active search bar -->
+          <div style="display:flex;align-items:center;gap:0;padding:0;">
+            <div class="search-active-bar" style="flex:1;margin-right:0;border-radius:var(--r-full) 0 0 var(--r-full);">
+              <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <span class="typed">kinh dị</span><span class="cursor"></span>
+            </div>
+            <div class="search-cancel" style="border:2px solid var(--ink);border-left:none;height:48px;display:flex;align-items:center;border-radius:0 var(--r-full) var(--r-full) 0;margin:8px 16px 8px 0;">Huỷ</div>
+          </div>
+
+          <!-- Filter chips -->
+          <div class="search-filter-row">
+            <div class="filter-chip active">Tất cả</div>
+            <div class="filter-chip">
+              <svg viewBox="0 0 24 24"><rect x="2" y="2" width="9" height="9"/><rect x="13" y="2" width="9" height="9"/><rect x="2" y="13" width="9" height="9"/><rect x="13" y="13" width="9" height="9"/></svg>
+              Series
+            </div>
+            <div class="filter-chip">Truyện đơn</div>
+            <div class="filter-chip">Hoàn thành</div>
+          </div>
+
+          <!-- Results label -->
+          <div class="search-results-label">Kết quả cho "kinh dị" · 48 video</div>
+
+          <!-- Search result cards (vertical list) -->
+          <div style="padding:0 var(--s-base);">
+            <div style="display:flex;gap:12px;margin-bottom:16px;cursor:pointer;align-items:flex-start;">
+              <div style="width:110px;height:62px;border-radius:8px;flex-shrink:0;" class="g5">
+                <div style="position:relative;width:100%;height:100%;border-radius:8px;overflow:hidden;">
+                  <div style="position:absolute;bottom:4px;right:4px;background:rgba(0,0,0,.78);color:white;font-size:11px;padding:1px 5px;border-radius:3px;">22:14</div>
+                </div>
+              </div>
+              <div style="flex:1;">
+                <div style="font-size:14px;font-weight:600;color:var(--ink);line-height:1.3;margin-bottom:3px;">Bóng Tối Và Ánh Sáng</div>
+                <div style="font-size:12px;color:var(--muted);">Kinh dị · Truyện đơn · 856K xem</div>
+              </div>
+            </div>
+            <div class="divider-line" style="margin-bottom:16px;"></div>
+
+            <div style="display:flex;gap:12px;margin-bottom:16px;cursor:pointer;align-items:flex-start;">
+              <div style="width:110px;height:62px;border-radius:8px;flex-shrink:0;" class="g5" style="opacity:.8;">
+                <div style="position:relative;width:100%;height:100%;border-radius:8px;overflow:hidden;">
+                  <div style="position:absolute;top:4px;left:4px;background:var(--primary);color:white;font-size:10px;font-weight:600;padding:2px 5px;border-radius:3px;">12 tập</div>
+                </div>
+              </div>
+              <div style="flex:1;">
+                <div style="font-size:14px;font-weight:600;color:var(--ink);line-height:1.3;margin-bottom:3px;">Căn Nhà Bỏ Hoang</div>
+                <div style="font-size:12px;color:var(--muted);">Kinh dị · Series · 12 tập · 1.1M xem</div>
+              </div>
+            </div>
+            <div class="divider-line" style="margin-bottom:16px;"></div>
+
+            <div style="display:flex;gap:12px;margin-bottom:16px;cursor:pointer;align-items:flex-start;">
+              <div style="width:110px;height:62px;border-radius:8px;flex-shrink:0;background:linear-gradient(135deg,#200122,#3d0000);"></div>
+              <div style="flex:1;">
+                <div style="font-size:14px;font-weight:600;color:var(--ink);line-height:1.3;margin-bottom:3px;">Đêm Không Trăng</div>
+                <div style="font-size:12px;color:var(--muted);">Kinh dị · Truyện đơn · 670K xem</div>
+              </div>
+            </div>
+            <div class="divider-line" style="margin-bottom:20px;"></div>
+          </div>
+
+          <div class="divider-band"></div>
+
+          <!-- Genre grid (empty state / browse) -->
+          <div class="sec-head" style="padding-top:16px;"><span class="sec-title">Khám phá thể loại</span></div>
+          <div class="genre-grid">
+            <div class="genre-cell gc-romance"><span>Tình cảm</span></div>
+            <div class="genre-cell gc-horror"><span>Kinh dị</span></div>
+            <div class="genre-cell gc-ancient"><span>Cổ trang</span></div>
+            <div class="genre-cell gc-comedy"><span>Hài hước</span></div>
+            <div class="genre-cell gc-mystery"><span>Trinh thám</span></div>
+            <div class="genre-cell gc-action"><span>Hành động</span></div>
+          </div>
+
+          <!-- Bottom nav -->
+          <div class="bottom-nav">
+            <div class="bnav-item"><svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>Trang chủ</span></div>
+            <div class="bnav-item active"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><span>Tìm kiếm</span></div>
+            <div class="bnav-item"><svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg><span>Yêu thích</span></div>
+            <div class="bnav-item"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg><span>Tài khoản</span></div>
+          </div>
+        </div>
       </div>
     </div>
-  </div>`;
-}
 
-function renderTopChart() {
-  const el = document.getElementById('topChart');
-  el.innerHTML = topData.map((v, i) => {
-    const rankClass = i === 0 ? 'rank-1' : i === 1 ? 'rank-2' : i === 2 ? 'rank-3' : 'rank-other';
-    return `
-    <div class="top-item" onclick="showVideo()">
-      <div class="top-rank ${rankClass}">${i+1}</div>
-      <img class="top-thumb" src="${ytThumb(v.yt)}" alt="${v.title}" onerror="this.src='https://placehold.co/60x80/12121f/7c3aed?text=${i+1}'">
-      <div class="top-info">
-        <div class="top-title">${v.title}</div>
-        <div class="top-sub">${v.genre} • 👁 ${v.views}</div>
-        <div class="progress-bar"><div class="progress-fill" style="width:${Math.max(20,100 - i*13)}%"></div></div>
+  </div><!-- /screens-row -->
+</div><!-- /screens-section -->
+
+
+<!-- ================================================================
+     DESIGN TOKENS REFERENCE
+================================================================ -->
+<div class="tokens-section">
+  <h2>Design Tokens</h2>
+  <p>Adapted from design.md (Airbnb system) for CalaTube</p>
+  <div class="tokens-grid">
+
+    <!-- Colors -->
+    <div class="token-group">
+      <h3>Colors — Brand</h3>
+      <div class="swatch-row"><div class="swatch" style="background:#ff385c;border-color:#ff385c;"></div><div class="swatch-info"><span class="name">Primary (Rausch)</span><code class="hex">#ff385c</code></div></div>
+      <div class="swatch-row"><div class="swatch" style="background:#e00b41;border-color:#e00b41;"></div><div class="swatch-info"><span class="name">Primary Active</span><code class="hex">#e00b41</code></div></div>
+      <div class="swatch-row"><div class="swatch" style="background:#ffd1da;"></div><div class="swatch-info"><span class="name">Primary Disabled</span><code class="hex">#ffd1da</code></div></div>
+    </div>
+
+    <div class="token-group">
+      <h3>Colors — Surface</h3>
+      <div class="swatch-row"><div class="swatch" style="background:#ffffff;"></div><div class="swatch-info"><span class="name">Canvas</span><code class="hex">#ffffff</code></div></div>
+      <div class="swatch-row"><div class="swatch" style="background:#f7f7f7;"></div><div class="swatch-info"><span class="name">Surface Soft</span><code class="hex">#f7f7f7</code></div></div>
+      <div class="swatch-row"><div class="swatch" style="background:#f2f2f2;"></div><div class="swatch-info"><span class="name">Surface Strong</span><code class="hex">#f2f2f2</code></div></div>
+      <div class="swatch-row"><div class="swatch" style="background:#dddddd;"></div><div class="swatch-info"><span class="name">Hairline</span><code class="hex">#dddddd</code></div></div>
+    </div>
+
+    <div class="token-group">
+      <h3>Colors — Text</h3>
+      <div class="swatch-row"><div class="swatch" style="background:#222222;"></div><div class="swatch-info"><span class="name">Ink</span><code class="hex">#222222</code></div></div>
+      <div class="swatch-row"><div class="swatch" style="background:#3f3f3f;"></div><div class="swatch-info"><span class="name">Body</span><code class="hex">#3f3f3f</code></div></div>
+      <div class="swatch-row"><div class="swatch" style="background:#6a6a6a;"></div><div class="swatch-info"><span class="name">Muted</span><code class="hex">#6a6a6a</code></div></div>
+    </div>
+
+    <!-- Typography -->
+    <div class="token-group" style="min-width:320px;flex:2;">
+      <h3>Typography Scale — Inter (Cereal substitute)</h3>
+      <div class="type-scale">
+        <div class="type-row"><span class="sample" style="font-size:22px;font-weight:700;">Series Title</span><span class="spec">22px / 700</span></div>
+        <div class="type-row"><span class="sample" style="font-size:18px;font-weight:700;">Section Heading</span><span class="spec">18px / 700</span></div>
+        <div class="type-row"><span class="sample" style="font-size:17px;font-weight:700;">Player Title</span><span class="spec">17px / 700</span></div>
+        <div class="type-row"><span class="sample" style="font-size:16px;font-weight:600;">Stat Value</span><span class="spec">16px / 700</span></div>
+        <div class="type-row"><span class="sample" style="font-size:15px;font-weight:600;">Card Title</span><span class="spec">15px / 600</span></div>
+        <div class="type-row"><span class="sample" style="font-size:14px;font-weight:500;">Nav / Channel</span><span class="spec">14px / 500–600</span></div>
+        <div class="type-row"><span class="sample" style="font-size:13px;font-weight:400;">Episode Info</span><span class="spec">13px / 400</span></div>
+        <div class="type-row"><span class="sample" style="font-size:12px;font-weight:500;color:var(--muted);">Card meta / Tags</span><span class="spec">12px / 400–500</span></div>
+        <div class="type-row"><span class="sample" style="font-size:11px;font-weight:600;color:var(--primary);">Badge / Label</span><span class="spec">11px / 600</span></div>
+        <div class="type-row"><span class="sample" style="font-size:10px;font-weight:500;color:var(--muted);">Bottom nav labels</span><span class="spec">10px / 500</span></div>
       </div>
-    </div>`;
-  }).join('');
-}
-
-function renderRelated() {
-  const el = document.getElementById('relatedList');
-  el.innerHTML = relatedData.map(v => `
-  <div class="related-item" onclick="showToast('Đang tải video...')">
-    <img class="related-thumb" src="${ytThumb(v.yt)}" alt="${v.title}" onerror="this.src='https://placehold.co/100x68/12121f/7c3aed?text=Video'">
-    <div class="related-info">
-      <div class="related-genre">${v.genre}</div>
-      <div class="related-name">${v.title}</div>
-      <div class="related-meta">👁 ${v.views} • ⏱ ${v.dur}</div>
     </div>
-  </div>`).join('');
-}
 
-function renderPlaylist() {
-  const el = document.getElementById('playlistItems');
-  el.innerHTML = playlistEps.map(e => `
-  <div class="playlist-item ${e.current ? 'active' : ''}" onclick="showToast('Chuyển sang tập ${e.ep}')">
-    <img class="playlist-thumb" src="${ytThumb('jNQXAC9IVRw')}" alt="Tập ${e.ep}" onerror="this.src='https://placehold.co/70x48/12121f/7c3aed?text=${e.ep}'">
-    <div class="playlist-info">
-      <div class="playlist-ep">Tập ${e.ep}${e.current ? ' • Đang xem' : ''}</div>
-      <div class="playlist-title">${e.title}</div>
-      <div class="playlist-dur">⏱ ${e.dur}</div>
+    <!-- Radius -->
+    <div class="token-group">
+      <h3>Border Radius</h3>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <div style="display:flex;align-items:center;gap:12px;"><div style="width:48px;height:32px;background:var(--surface-strong);border-radius:8px;border:1px solid var(--hairline);"></div><span style="font-size:13px;"><code style="font-family:monospace;font-size:12px;color:var(--muted);">8px</code> — Buttons, inputs</span></div>
+        <div style="display:flex;align-items:center;gap:12px;"><div style="width:48px;height:32px;background:var(--surface-strong);border-radius:14px;border:1px solid var(--hairline);"></div><span style="font-size:13px;"><code style="font-family:monospace;font-size:12px;color:var(--muted);">14px</code> — Cards, boxes</span></div>
+        <div style="display:flex;align-items:center;gap:12px;"><div style="width:48px;height:32px;background:var(--surface-strong);border-radius:32px;border:1px solid var(--hairline);"></div><span style="font-size:13px;"><code style="font-family:monospace;font-size:12px;color:var(--muted);">32px</code> — Genre chips</span></div>
+        <div style="display:flex;align-items:center;gap:12px;"><div style="width:48px;height:32px;background:var(--surface-strong);border-radius:9999px;border:1px solid var(--hairline);"></div><span style="font-size:13px;"><code style="font-family:monospace;font-size:12px;color:var(--muted);">full</code> — Search, avatars</span></div>
+      </div>
     </div>
-  </div>`).join('');
-}
 
-// ===== INIT =====
-function init() {
-  const newVideosEl = document.getElementById('newVideos');
-  newVideosEl.innerHTML = videoData.map(v => renderVideoCard(v)).join('');
+    <!-- Spacing -->
+    <div class="token-group">
+      <h3>Spacing — 4px base</h3>
+      <div style="font-size:13px;font-family:monospace;color:var(--body-text);line-height:2;">
+        <div>xxs · 2px</div>
+        <div>xs &nbsp;· 4px</div>
+        <div>sm &nbsp;· 8px</div>
+        <div>md &nbsp;· 12px</div>
+        <div>base · 16px</div>
+        <div>lg &nbsp;· 24px</div>
+        <div>xl &nbsp;· 32px</div>
+        <div>xxl · 48px</div>
+        <div>section · 64px</div>
+      </div>
+    </div>
 
-  const topVideosEl = document.getElementById('topVideos');
-  topVideosEl.innerHTML = [...videoData].sort(() => Math.random()-0.5).map(v => renderVideoCard(v)).join('');
+  </div><!-- /tokens-grid -->
+</div>
 
-  const seriesEl = document.getElementById('seriesList');
-  seriesEl.innerHTML = seriesData.map(s => renderSeriesCard(s)).join('');
 
-  renderTopChart();
-  renderRelated();
-  renderPlaylist();
-}
+<!-- ================================================================
+     DESKTOP LAYOUT (1200px)
+================================================================ -->
+<div class="desktop-section">
+  <h2>Desktop Layout — 1200px</h2>
+  <p>Tablet 744px: 2-col cards · Desktop 1128px+: 5-col cards, sidebar search</p>
 
-// ===== PAGE NAVIGATION =====
-function showHome() {
-  document.getElementById('homePage').style.display = 'block';
-  document.getElementById('videoPage').style.display = 'none';
-  window.scrollTo({top: 0, behavior: 'smooth'});
-}
+  <div class="desktop-frame">
+    <!-- Desktop nav -->
+    <div class="d-nav">
+      <span class="logo">CalaTube</span>
+      <div class="d-search-pill">
+        <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <span>Tìm truyện, series, thể loại…</span>
+        <div class="d-orb">
+          <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        </div>
+      </div>
+      <div class="d-nav-links">
+        <span class="d-nav-link active">Trang chủ</span>
+        <span class="d-nav-link">Series</span>
+        <span class="d-nav-link">Thể loại</span>
+        <span class="d-nav-link">Kênh</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;margin-left:16px;">
+        <button class="icon-btn"><svg viewBox="0 0 24 24" style="width:18px;height:18px;stroke:var(--ink);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></button>
+        <div class="d-avatar"></div>
+      </div>
+    </div>
 
-function showVideo() {
-  document.getElementById('homePage').style.display = 'none';
-  document.getElementById('videoPage').style.display = 'block';
-  window.scrollTo({top: 0, behavior: 'smooth'});
-}
+    <!-- Desktop body -->
+    <div class="d-body">
+      <!-- Genre tabs -->
+      <div class="d-genre-row">
+        <div class="genre-chip active">Tất cả</div>
+        <div class="genre-chip">Tình cảm</div>
+        <div class="genre-chip">Kinh dị</div>
+        <div class="genre-chip">Cổ trang</div>
+        <div class="genre-chip">Hài hước</div>
+        <div class="genre-chip">Trinh thám</div>
+        <div class="genre-chip">Hành động</div>
+      </div>
 
-// ===== INTERACTIONS =====
-function toggleLike() {
-  const btn = document.getElementById('likeBtn');
-  btn.classList.toggle('liked');
-  if (btn.classList.contains('liked')) {
-    btn.innerHTML = `<svg width="14" height="14" fill="currentColor" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg> Đã thích`;
-    showToast('Đã thêm vào yêu thích ❤️');
-  } else {
-    btn.innerHTML = `<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg> Yêu thích`;
-    showToast('Đã bỏ yêu thích');
-  }
-}
+      <!-- Hero grid: featured + side list -->
+      <div class="d-hero">
+        <div class="d-hero-main g4">
+          <span class="feat-badge" style="font-size:12px;">Nổi bật</span>
+          <div class="d-hero-caption">
+            <h3>Yêu Em Từ Khoảnh Khắc Ấy — Tập 1</h3>
+            <p>Tình cảm · Series 24 tập · 1.2M lượt xem</p>
+          </div>
+        </div>
+        <div class="d-hero-side">
+          <div class="d-side-card">
+            <div class="d-side-thumb g2"></div>
+            <div class="d-side-info"><h4>Bóng Tối Và Ánh Sáng</h4><p>Kinh dị · 856K xem · 22:14</p></div>
+          </div>
+          <div class="d-side-card">
+            <div class="d-side-thumb g8"></div>
+            <div class="d-side-info"><h4>Hoàng Hậu Trở Về · Tập 3</h4><p>Cổ trang · Series · 2.1M xem</p></div>
+          </div>
+          <div class="d-side-card">
+            <div class="d-side-thumb g9"></div>
+            <div class="d-side-info"><h4>Vụ Án Số 7</h4><p>Trinh thám · 443K xem · 31:05</p></div>
+          </div>
+          <div class="d-side-card">
+            <div class="d-side-thumb g5"></div>
+            <div class="d-side-info"><h4>Huyết Chiến Giang Hồ · Tập 12</h4><p>Hành động · Series · 3.4M xem</p></div>
+          </div>
+        </div>
+      </div>
 
-let toastTimeout;
-function showToast(msg) {
-  const toast = document.getElementById('toast');
-  document.getElementById('toastMsg').textContent = msg;
-  toast.classList.add('show');
-  clearTimeout(toastTimeout);
-  toastTimeout = setTimeout(() => toast.classList.remove('show'), 2500);
-}
+      <!-- Card grid -->
+      <div class="d-section-head">
+        <h3>Mới nhất</h3>
+        <a>Xem tất cả</a>
+      </div>
+      <div class="d-card-grid">
+        <div class="d-vcard"><div class="d-vthumb g2"><div class="dur">22:14</div></div><h4>Bóng Tối Và Ánh Sáng</h4><p>Kinh dị · 856K xem</p></div>
+        <div class="d-vcard"><div class="d-vthumb g8"><div class="dur">18:42</div></div><h4>Hoàng Hậu Trở Về · T3</h4><p>Cổ trang · 2.1M xem</p></div>
+        <div class="d-vcard"><div class="d-vthumb g9"><div class="dur">31:05</div></div><h4>Vụ Án Số 7</h4><p>Trinh thám · 443K xem</p></div>
+        <div class="d-vcard"><div class="d-vthumb g5"><div class="dur">24:30</div></div><h4>Huyết Chiến Giang Hồ · T12</h4><p>Hành động · 3.4M xem</p></div>
+        <div class="d-vcard"><div class="d-vthumb g7"><div class="dur">27:11</div></div><h4>Mối Tình Đầu Tiên · T5</h4><p>Tình cảm · 1.7M xem</p></div>
+      </div>
 
-// Carousel scroll
-function scroll(btn, dir) {
-  const carousel = btn.parentElement.querySelector('.carousel');
-  carousel.scrollBy({ left: dir * 500, behavior: 'smooth' });
-}
+      <div style="height:32px;"></div>
 
-// Hero dot rotation
-let heroIndex = 0;
-const heroImages = [
-  'https://img.youtube.com/vi/jNQXAC9IVRw/maxresdefault.jpg',
-  'https://img.youtube.com/vi/RgKAFK5djSk/maxresdefault.jpg',
-  'https://img.youtube.com/vi/9bZkp7q19f0/maxresdefault.jpg',
-  'https://img.youtube.com/vi/dQw4w9WgXcQ/maxresdefault.jpg',
-];
-const dots = document.querySelectorAll('.dot');
+      <div class="d-section-head">
+        <h3>Series đang chiếu</h3>
+        <a>Xem tất cả</a>
+      </div>
+      <div class="d-card-grid">
+        <div class="d-vcard"><div class="d-vthumb g4" style="position:relative;"><div style="position:absolute;top:6px;left:6px;background:var(--primary);color:white;font-size:11px;font-weight:600;padding:2px 7px;border-radius:4px;">24 tập</div></div><h4>Yêu Em Từ Khoảnh Khắc Ấy</h4><p>Tình cảm · 1.2M xem</p></div>
+        <div class="d-vcard"><div class="d-vthumb g8" style="position:relative;"><div style="position:absolute;top:6px;left:6px;background:var(--primary);color:white;font-size:11px;font-weight:600;padding:2px 7px;border-radius:4px;">24 tập</div></div><h4>Hoàng Hậu Trở Về</h4><p>Cổ trang · 2.1M xem</p></div>
+        <div class="d-vcard"><div class="d-vthumb g5" style="position:relative;"><div style="position:absolute;top:6px;left:6px;background:#22c55e;color:white;font-size:11px;font-weight:600;padding:2px 7px;border-radius:4px;">Mới</div></div><h4>Huyết Chiến Giang Hồ</h4><p>Hành động · 3.4M xem</p></div>
+        <div class="d-vcard"><div class="d-vthumb g10"></div><h4>Bí Ẩn Gia Tộc Họ Nguyễn</h4><p>Trinh thám · 892K xem</p></div>
+        <div class="d-vcard"><div class="d-vthumb g7"></div><h4>Mối Tình Đầu Tiên</h4><p>Tình cảm · 1.7M xem</p></div>
+      </div>
+    </div><!-- /d-body -->
+  </div><!-- /desktop-frame -->
+</div><!-- /desktop-section -->
 
-setInterval(() => {
-  heroIndex = (heroIndex + 1) % dots.length;
-  dots.forEach((d,i) => d.classList.toggle('active', i === heroIndex));
-  document.querySelector('.hero-bg').style.backgroundImage = `url('${heroImages[heroIndex]}')`;
-}, 4000);
-
-dots.forEach((dot, i) => {
-  dot.addEventListener('click', () => {
-    heroIndex = i;
-    dots.forEach((d,j) => d.classList.toggle('active', j === i));
-    document.querySelector('.hero-bg').style.backgroundImage = `url('${heroImages[i]}')`;
-  });
-});
-
-// Genre pills
-document.querySelectorAll('.genre-pill').forEach(pill => {
-  pill.addEventListener('click', () => {
-    document.querySelectorAll('.genre-pill').forEach(p => p.classList.remove('active'));
-    pill.classList.add('active');
-  });
-});
-
-// Search
-document.querySelector('.search-box input').addEventListener('keydown', e => {
-  if (e.key === 'Enter' && e.target.value.trim()) {
-    showToast(`Tìm kiếm: "${e.target.value.trim()}"`);
-  }
-});
-
-init();
-</script>
 </body>
 </html>

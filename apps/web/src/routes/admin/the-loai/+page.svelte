@@ -1,95 +1,102 @@
 <script lang="ts">
-  import { invalidateAll } from '$app/navigation';
-  import { api } from '$lib/api';
   import type { PageData } from './$types';
+  import { invalidateAll } from '$app/navigation';
+  import { api } from '$lib/api.js';
+  import type { Genre } from '$lib/api.js';
 
   let { data }: { data: PageData } = $props();
+
   let showForm = $state(false);
-  let editing = $state<number | null>(null);
-  let saving = $state(false);
-  let form = $state({ name: '', description: '', color: '#7c3aed', icon: '', sortOrder: 0 });
+  let editing = $state<Genre | null>(null);
+  let loading = $state(false);
+  let name = $state('');
+  let description = $state('');
+  let color = $state('#7c3aed');
+  let icon = $state('');
+  let sortOrder = $state('0');
 
-  function resetForm() { form = { name: '', description: '', color: '#7c3aed', icon: '', sortOrder: 0 }; editing = null; }
-
-  function openEdit(g: (typeof data.genres)[0]) {
-    form = { name: g.name, description: g.description ?? '', color: g.color ?? '#7c3aed', icon: g.icon ?? '', sortOrder: g.sortOrder };
-    editing = g.id; showForm = true;
+  function openCreate() {
+    editing = null; name = ''; description = ''; color = '#7c3aed'; icon = ''; sortOrder = '0';
+    showForm = true;
   }
-
+  function openEdit(g: Genre) {
+    editing = g; name = g.name; description = ''; color = g.color ?? '#7c3aed'; icon = g.icon ?? ''; sortOrder = g.sortOrder.toString();
+    showForm = true;
+  }
   async function save() {
-    saving = true;
+    loading = true;
     try {
-      if (editing) {
-        await api.admin.genres.update(editing, form);
-      } else {
-        await api.admin.genres.create(form);
-      }
-      showForm = false; resetForm(); await invalidateAll();
-    } finally { saving = false; }
+      const body = { name, description, color, icon, sortOrder: parseInt(sortOrder) };
+      if (editing) await api.admin.genres.update(editing.id, body);
+      else await api.admin.genres.create(body);
+      showForm = false;
+      await invalidateAll();
+    } finally { loading = false; }
   }
-
   async function remove(id: number) {
     if (!confirm('Xóa thể loại này?')) return;
-    await api.admin.genres.delete(id); await invalidateAll();
+    await api.admin.genres.delete(id);
+    await invalidateAll();
   }
 </script>
 
-<svelte:head><title>Thể loại — Admin</title></svelte:head>
+<svelte:head><title>Quản lý Thể loại — Admin CalaTube</title></svelte:head>
 
-<div class="space-y-6">
-  <div class="flex items-center justify-between">
-    <h1 class="text-xl font-bold text-white">Thể loại ({data.genres.length})</h1>
-    <button onclick={() => { resetForm(); showForm = true; }} class="btn-primary">+ Thêm thể loại</button>
+<div class="p-6">
+  <div class="flex items-center justify-between mb-6">
+    <h1 class="text-2xl font-bold text-[#f8fafc]">Quản lý Thể loại</h1>
+    <button onclick={openCreate} class="px-4 py-2 rounded-xl bg-[#7c3aed] text-white text-sm font-semibold hover:bg-[#6d28d9] transition-colors">+ Thêm thể loại</button>
   </div>
 
-  {#if showForm}
-    <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-      <div class="bg-[#12121f] border border-white/10 rounded-2xl w-full max-w-md p-6 space-y-4">
-        <div class="flex items-center justify-between">
-          <h2 class="font-bold text-white">{editing ? 'Sửa thể loại' : 'Thêm thể loại'}</h2>
-          <button onclick={() => { showForm = false; resetForm(); }} class="text-gray-400 hover:text-white">✕</button>
-        </div>
-        <div class="space-y-3">
-          <div>
-            <label class="text-xs text-gray-400 block mb-1">Tên *</label>
-            <input bind:value={form.name} class="w-full bg-white/[0.06] border border-white/10 rounded-lg px-3 py-2 text-sm text-white outline-none focus:border-purple-600" />
-          </div>
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="text-xs text-gray-400 block mb-1">Màu sắc</label>
-              <div class="flex items-center gap-2">
-                <input type="color" bind:value={form.color} class="w-10 h-8 rounded cursor-pointer border-none bg-transparent" />
-                <input bind:value={form.color} class="flex-1 bg-white/[0.06] border border-white/10 rounded-lg px-2 py-1.5 text-xs text-white outline-none" />
-              </div>
-            </div>
-            <div>
-              <label class="text-xs text-gray-400 block mb-1">Thứ tự</label>
-              <input type="number" bind:value={form.sortOrder} min="0"
-                class="w-full bg-white/[0.06] border border-white/10 rounded-lg px-3 py-2 text-sm text-white outline-none focus:border-purple-600" />
-            </div>
-          </div>
-        </div>
-        <div class="flex gap-3 pt-2">
-          <button onclick={save} disabled={saving} class="btn-primary flex-1 py-2.5">{saving ? 'Đang lưu...' : 'Lưu'}</button>
-          <button onclick={() => { showForm = false; resetForm(); }} class="btn-ghost px-6">Hủy</button>
-        </div>
-      </div>
-    </div>
-  {/if}
-
-  <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+  <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
     {#each data.genres as g}
-      <div class="card p-4 flex items-center gap-3">
-        <span class="w-4 h-4 rounded-full shrink-0" style="background:{g.color}"></span>
-        <div class="flex-1 min-w-0">
-          <p class="text-white text-sm font-medium truncate">{g.name}</p>
-          <p class="text-gray-500 text-xs">#{g.sortOrder}</p>
+      <div class="p-4 rounded-2xl bg-[#13131f] border border-[#1e1e2e] flex flex-col gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl flex items-center justify-center" style="background:{g.color ?? '#7c3aed'}20">
+            <span class="text-xl" style="color:{g.color ?? '#7c3aed'}">●</span>
+          </div>
+          <div>
+            <p class="font-semibold text-[#f8fafc] text-sm">{g.name}</p>
+            <p class="text-xs text-[#6b7280]">{g.slug}</p>
+          </div>
         </div>
-        <div class="flex gap-2 shrink-0">
-          <button onclick={() => openEdit(g)} class="text-xs text-blue-400 hover:text-blue-300">Sửa</button>
-          <button onclick={() => remove(g.id)} class="text-xs text-red-400 hover:text-red-300">Xóa</button>
+        <div class="flex gap-2">
+          <button onclick={() => openEdit(g)} class="flex-1 py-1.5 rounded-lg text-xs text-[#a78bfa] border border-[#7c3aed]/30 hover:bg-[#7c3aed]/10 transition-colors">Sửa</button>
+          <button onclick={() => remove(g.id)} class="flex-1 py-1.5 rounded-lg text-xs text-red-400 border border-red-900/30 hover:bg-red-900/10 transition-colors">Xóa</button>
         </div>
       </div>
     {/each}
   </div>
 </div>
+
+{#if showForm}
+  <div class="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-[#13131f] border border-[#1e1e2e] rounded-2xl p-6 space-y-4">
+      <h2 class="text-lg font-bold text-[#f8fafc]">{editing ? 'Sửa thể loại' : 'Thêm thể loại'}</h2>
+      <div>
+        <label class="block text-xs text-[#9ca3af] mb-1.5">Tên</label>
+        <input bind:value={name} type="text" class="w-full px-3 py-2.5 rounded-xl bg-[#0f0f1a] border border-[#1e1e2e] text-[#e2e8f0] text-sm focus:outline-none focus:border-[#7c3aed]"/>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs text-[#9ca3af] mb-1.5">Màu</label>
+          <div class="flex gap-2 items-center">
+            <input bind:value={color} type="color" class="w-10 h-10 rounded-lg cursor-pointer bg-transparent border-0"/>
+            <input bind:value={color} type="text" class="flex-1 px-3 py-2.5 rounded-xl bg-[#0f0f1a] border border-[#1e1e2e] text-[#e2e8f0] text-sm focus:outline-none focus:border-[#7c3aed]"/>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs text-[#9ca3af] mb-1.5">Thứ tự</label>
+          <input bind:value={sortOrder} type="number" min="0" class="w-full px-3 py-2.5 rounded-xl bg-[#0f0f1a] border border-[#1e1e2e] text-[#e2e8f0] text-sm focus:outline-none focus:border-[#7c3aed]"/>
+        </div>
+      </div>
+      <div class="flex gap-3 pt-2">
+        <button onclick={() => showForm = false} class="flex-1 py-2.5 rounded-xl border border-[#1e1e2e] text-sm text-[#9ca3af] hover:text-[#e2e8f0] transition-colors">Hủy</button>
+        <button onclick={save} disabled={loading || !name}
+          class="flex-1 py-2.5 rounded-xl bg-[#7c3aed] text-sm text-white font-semibold hover:bg-[#6d28d9] transition-colors disabled:opacity-50">
+          {loading ? 'Đang lưu...' : 'Lưu'}
+        </button>
+      </div>
+    </div>
+  </div>
+{/if}

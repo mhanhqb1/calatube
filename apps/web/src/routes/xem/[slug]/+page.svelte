@@ -1,147 +1,192 @@
 <script lang="ts">
-  import VideoCard from '$lib/components/VideoCard.svelte';
-  import Comments from '$lib/components/Comments.svelte';
-  import FavoriteButton from '$lib/components/FavoriteButton.svelte';
-  import { api } from '$lib/api.js';
-  import { auth } from '$lib/auth.svelte.js';
   import type { PageData } from './$types';
+  import { onMount } from 'svelte';
+  import { api, formatViews } from '$lib/api.js';
+  import VideoCard from '$lib/components/VideoCard.svelte';
 
   let { data }: { data: PageData } = $props();
-  const { video, related, episodes } = data;
 
-  const embedUrl = `https://www.youtube-nocookie.com/embed/${video.youtubeId}?rel=0&modestbranding=1&autoplay=1`;
+  const { video, channel, series, genres, tags, episodes, related } = data;
 
-  const currentIndex = episodes.findIndex((e) => e.slug === video.slug);
-  const prevEp = currentIndex > 0 ? episodes[currentIndex - 1] : null;
-  const nextEp = currentIndex >= 0 && currentIndex < episodes.length - 1 ? episodes[currentIndex + 1] : null;
+  const embedSrc = `https://www.youtube-nocookie.com/embed/${video.youtubeId}?rel=0&modestbranding=1&autoplay=1`;
 
-  // Record watch history when logged in
-  $effect(() => {
-    if (auth.isLoggedIn) {
-      api.history.record(video.id).catch(() => {});
-    }
+  let currentEpIndex = $derived(
+    episodes.findIndex((e) => e.id === video.id)
+  );
+  let prevEp = $derived(episodes[currentEpIndex - 1] ?? null);
+  let nextEp = $derived(episodes[currentEpIndex + 1] ?? null);
+
+  onMount(() => {
+    api.videos.view(video.id).catch(() => {});
   });
 </script>
 
 <svelte:head>
   <title>{video.title} — CalaTube</title>
-  <meta name="description" content={video.description?.slice(0, 160) ?? video.title} />
+  <meta name="description" content={video.description ?? video.title} />
   <meta property="og:title" content={video.title} />
   <meta property="og:image" content={video.thumbnailUrl ?? ''} />
-  <meta property="og:type" content="video.other" />
 </svelte:head>
 
-<div class="max-w-7xl mx-auto px-[5%] py-8 grid grid-cols-1 lg:grid-cols-3 gap-8">
-  <!-- Main content -->
-  <div class="lg:col-span-2 space-y-6">
-    <!-- Player -->
-    <div class="aspect-video w-full rounded-2xl overflow-hidden bg-black shadow-2xl ring-1 ring-white/10">
-      <iframe
-        src={embedUrl}
-        title={video.title}
-        class="w-full h-full"
-        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-        allowfullscreen
-      ></iframe>
-    </div>
+<div class="max-w-7xl mx-auto px-4 py-6">
+  <div class="grid lg:grid-cols-[1fr_360px] gap-8">
 
-    <!-- Title & meta -->
-    <div class="space-y-3">
-      <div class="flex items-start justify-between gap-4 flex-wrap">
-        <h1 class="text-xl lg:text-2xl font-bold text-white leading-snug flex-1">{video.title}</h1>
-        <FavoriteButton type="video" id={video.id} />
+    <!-- Main column -->
+    <div class="min-w-0">
+      <!-- Player -->
+      <div class="relative aspect-video rounded-2xl overflow-hidden bg-black">
+        <iframe
+          src={embedSrc}
+          title={video.title}
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+          allowfullscreen
+          class="absolute inset-0 w-full h-full"
+        ></iframe>
       </div>
 
-      {#if video.type === 'series' && video.seriesTitle}
-        <div class="flex items-center gap-3 text-sm">
-          <a href="/series/{video.seriesSlug}" class="text-purple-400 hover:text-purple-300 font-semibold">
-            {video.seriesTitle}
-          </a>
-          <span class="text-gray-500">•</span>
-          <span class="text-gray-300">Tập {video.seriesOrder}/{video.totalEpisodes}</span>
-          {#if video.seriesStatus === 'completed'}
-            <span class="bg-green-600 text-white text-xs px-2 py-0.5 rounded-full">Hoàn thành</span>
-          {:else}
-            <span class="bg-yellow-500 text-black text-xs px-2 py-0.5 rounded-full">Đang chiếu</span>
+      <!-- Title + meta -->
+      <div class="mt-5">
+        <h1 class="text-xl sm:text-2xl font-bold text-[#f8fafc] leading-snug">{video.title}</h1>
+
+        <div class="flex flex-wrap items-center gap-3 mt-3 text-sm text-[#9ca3af]">
+          <span>{formatViews(video.viewCount)}</span>
+          {#if video.publishedAt}
+            <span>·</span>
+            <span>{new Date(video.publishedAt).toLocaleDateString('vi-VN')}</span>
           {/if}
-        </div>
-
-        <!-- Prev / Next -->
-        <div class="flex gap-3">
-          {#if prevEp}
-            <a href="/xem/{prevEp.slug}" class="btn-ghost text-sm flex items-center gap-1">
-              ← Tập {currentIndex}
-            </a>
-          {/if}
-          {#if nextEp}
-            <a href="/xem/{nextEp.slug}" class="btn-primary text-sm flex items-center gap-1">
-              Tập {currentIndex + 2} →
-            </a>
-          {/if}
-        </div>
-      {/if}
-
-      <!-- Genres & Tags -->
-      <div class="flex flex-wrap gap-2">
-        {#each video.genres as genre}
-          <a href="/the-loai/{genre.slug}"
-            class="text-xs px-3 py-1 rounded-full font-medium text-white transition-opacity hover:opacity-80"
-            style="background:{genre.color || '#7c3aed'}">
-            {genre.name}
-          </a>
-        {/each}
-        {#each video.tags as tag}
-          <span class="text-xs px-3 py-1 rounded-full bg-white/[0.07] text-gray-300">#{tag.name}</span>
-        {/each}
-      </div>
-
-      {#if video.channelName}
-        <p class="text-sm text-gray-400">Kênh: <span class="text-white">{video.channelName}</span></p>
-      {/if}
-    </div>
-
-    <!-- Description -->
-    {#if video.description}
-      <div class="bg-[#12121f] border border-white/[0.06] rounded-xl p-5">
-        <p class="text-sm text-gray-300 whitespace-pre-line leading-relaxed">{video.description}</p>
-      </div>
-    {/if}
-
-    <!-- Comments -->
-    <Comments videoSlug={video.slug} />
-  </div>
-
-  <!-- Sidebar -->
-  <div class="space-y-6">
-    <!-- Episode list -->
-    {#if episodes.length > 0}
-      <div class="bg-[#12121f] border border-white/[0.06] rounded-xl p-4">
-        <h3 class="font-bold text-white mb-3 text-sm">Danh sách tập</h3>
-        <div class="space-y-1 max-h-96 overflow-y-auto pr-1">
-          {#each episodes as ep}
-            <a href="/xem/{ep.slug}"
-              class="flex items-center gap-2 p-2 rounded-lg text-sm transition-colors
-                {ep.slug === video.slug
-                  ? 'bg-purple-600/20 text-purple-300 font-semibold'
-                  : 'text-gray-400 hover:bg-white/[0.06] hover:text-white'}">
-              <span class="text-xs font-mono w-6 shrink-0 text-center">
-                {ep.seriesOrder}
-              </span>
-              <span class="line-clamp-1">{ep.title}</span>
+          {#each genres as g}
+            <a href="/the-loai/{g.slug}"
+               class="px-2.5 py-0.5 rounded-full text-xs font-medium border transition-colors"
+               style="border-color:{g.color ?? '#7c3aed'}40;color:{g.color ?? '#a78bfa'};background:{g.color ?? '#7c3aed'}15;">
+              {g.name}
             </a>
           {/each}
         </div>
-      </div>
-    {/if}
 
-    <!-- Related -->
-    <div>
-      <h3 class="font-bold text-white mb-3 text-sm">Video liên quan</h3>
-      <div class="space-y-3">
-        {#each related.filter((v) => v.slug !== video.slug).slice(0, 5) as v}
-          <VideoCard video={v} />
-        {/each}
+        <!-- Series navigation -->
+        {#if series && video.type === 'series'}
+          <div class="mt-5 p-4 rounded-2xl bg-[#13131f] border border-[#1e1e2e]">
+            <p class="text-xs text-[#6b7280] mb-1">Series</p>
+            <a href="/series/{series.slug}" class="text-[#a78bfa] font-semibold hover:text-[#c4b5fd] transition-colors">
+              {series.title}
+            </a>
+            <p class="text-sm text-[#9ca3af] mt-1">Tập {video.seriesOrder}/{series.totalEpisodes}</p>
+
+            <div class="flex gap-3 mt-4">
+              {#if prevEp}
+                <a href="/xem/{prevEp.slug}"
+                   class="flex-1 py-2.5 rounded-xl border border-[#1e1e2e] text-center text-sm font-medium text-[#9ca3af] hover:border-[#7c3aed]/40 hover:text-[#a78bfa] transition-colors">
+                  ← Tập {prevEp.seriesOrder}
+                </a>
+              {/if}
+              {#if nextEp}
+                <a href="/xem/{nextEp.slug}"
+                   class="flex-1 py-2.5 rounded-xl bg-[#7c3aed] text-center text-sm font-semibold text-white hover:bg-[#6d28d9] transition-colors">
+                  Tập {nextEp.seriesOrder} →
+                </a>
+              {/if}
+            </div>
+          </div>
+        {/if}
+
+        <!-- Channel -->
+        {#if channel}
+          <div class="flex items-center gap-3 mt-5 p-3 rounded-xl bg-[#13131f] border border-[#1e1e2e]">
+            <div class="w-10 h-10 rounded-full bg-[#7c3aed]/20 flex items-center justify-center shrink-0">
+              {#if channel.avatarUrl}
+                <img src={channel.avatarUrl} alt={channel.name} class="w-full h-full rounded-full object-cover"/>
+              {:else}
+                <span class="text-[#a78bfa] font-bold text-sm">{channel.name[0]}</span>
+              {/if}
+            </div>
+            <div>
+              <p class="text-sm font-semibold text-[#f8fafc]">{channel.name}</p>
+              {#if channel.youtubeChannelUrl}
+                <a href={channel.youtubeChannelUrl} target="_blank" rel="noopener" class="text-xs text-[#6b7280] hover:text-[#a78bfa] transition-colors">
+                  Xem kênh YouTube →
+                </a>
+              {/if}
+            </div>
+          </div>
+        {/if}
+
+        <!-- Description -->
+        {#if video.description}
+          <div class="mt-5 p-4 rounded-xl bg-[#13131f] border border-[#1e1e2e]">
+            <p class="text-sm text-[#9ca3af] whitespace-pre-line leading-relaxed">{video.description}</p>
+          </div>
+        {/if}
+
+        <!-- Tags -->
+        {#if tags.length}
+          <div class="flex flex-wrap gap-2 mt-4">
+            {#each tags as tag}
+              <a href="/tim-kiem?q={encodeURIComponent(tag.name)}"
+                 class="px-3 py-1 rounded-full bg-[#1e1e2e] text-xs text-[#9ca3af] hover:text-[#a78bfa] hover:bg-[#7c3aed]/10 transition-colors">
+                #{tag.name}
+              </a>
+            {/each}
+          </div>
+        {/if}
       </div>
     </div>
+
+    <!-- Sidebar -->
+    <aside class="space-y-6">
+      <!-- Episodes list -->
+      {#if episodes.length > 1}
+        <div>
+          <h2 class="text-base font-bold text-[#f8fafc] mb-3">Danh sách tập</h2>
+          <div class="space-y-2 max-h-[480px] overflow-y-auto scrollbar-hide pr-1">
+            {#each episodes as ep}
+              <a
+                href="/xem/{ep.slug}"
+                class="flex gap-3 p-2.5 rounded-xl transition-colors
+                  {ep.id === video.id
+                    ? 'bg-[#7c3aed]/15 border border-[#7c3aed]/30'
+                    : 'bg-[#13131f] border border-[#1e1e2e] hover:border-[#7c3aed]/20'}"
+              >
+                <div class="w-24 shrink-0 aspect-video rounded-lg overflow-hidden bg-[#0f0f1a]">
+                  <img src={ep.thumbnailUrl ?? `https://img.youtube.com/vi/${ep.youtubeId}/mqdefault.jpg`}
+                       alt="Tập {ep.seriesOrder}"
+                       loading="lazy"
+                       class="w-full h-full object-cover"/>
+                </div>
+                <div class="min-w-0 flex-1">
+                  <p class="text-xs font-semibold {ep.id === video.id ? 'text-[#a78bfa]' : 'text-[#9ca3af]'}">
+                    Tập {ep.seriesOrder}
+                  </p>
+                  <p class="text-xs text-[#6b7280] line-clamp-2 mt-0.5">{ep.title}</p>
+                </div>
+              </a>
+            {/each}
+          </div>
+        </div>
+      {/if}
+
+      <!-- Related videos -->
+      {#if related.length}
+        <div>
+          <h2 class="text-base font-bold text-[#f8fafc] mb-3">Video liên quan</h2>
+          <div class="space-y-3">
+            {#each related as v}
+              <a href="/xem/{v.slug}" class="flex gap-3 group">
+                <div class="w-28 shrink-0 aspect-video rounded-lg overflow-hidden bg-[#13131f]">
+                  <img src={v.thumbnailUrl ?? `https://img.youtube.com/vi/${v.youtubeId}/mqdefault.jpg`}
+                       alt={v.title} loading="lazy"
+                       class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"/>
+                </div>
+                <div class="min-w-0">
+                  <p class="text-xs font-semibold text-[#e2e8f0] line-clamp-2 group-hover:text-[#a78bfa] transition-colors">
+                    {v.title}
+                  </p>
+                  <p class="text-xs text-[#6b7280] mt-1">{formatViews(v.viewCount)}</p>
+                </div>
+              </a>
+            {/each}
+          </div>
+        </div>
+      {/if}
+    </aside>
   </div>
 </div>

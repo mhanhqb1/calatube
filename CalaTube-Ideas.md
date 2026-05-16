@@ -134,25 +134,49 @@ id, name, youtube_channel_url, avatar_url, description
 
 ## Stack công nghệ đã chọn
 
-> **Tiêu chí:** Nhẹ, nhanh, tối ưu cho VPS nhỏ (2-4GB RAM), chịu được nhiều user đồng thời, dễ scale.
+> **Tiêu chí:** Phổ biến, cộng đồng lớn, dễ tuyển dụng, nhiều tài liệu, dễ scale khi cần.
 
 | Layer | Công nghệ | Lý do chọn |
 |---|---|---|
-| Frontend | **SvelteKit** + Tailwind CSS | Bundle JS nhỏ hơn Next/Nuxt 3-5x, SSG + SSR linh hoạt |
-| API | **Fastify** (Node.js) | Nhanh hơn Express ~4x, ecosystem lớn |
-| Database | **PostgreSQL** + Drizzle ORM | Full-text search mạnh, xử lý tốt concurrent write khi scale |
-| Cache | **Redis** (hoặc Valkey) | Cache danh sách video, session, rate limiting |
-| Deploy | **VPS 2-4GB RAM** (Hetzner/DigitalOcean) hoặc Railway | Tách DB riêng khi cần mà không đổi stack |
+| Frontend | **Next.js 15** (App Router) + Tailwind CSS | Framework React phổ biến nhất, SSR/SSG/ISR linh hoạt, SEO tốt |
+| API | **Express.js** (Node.js + TypeScript) | Framework Node.js phổ biến nhất, **layer duy nhất được phép truy cập DB** |
+| Database | **MySQL 8** + **Prisma ORM** | MySQL phổ biến, dễ host, Prisma type-safe migration dễ quản lý |
+| Cache | **Redis** | Cache response API, session, rate limiting |
+| Auth (Phase 2) | **JWT** (access token) + **Refresh Token** | Stateless, dễ scale, không phụ thuộc session server |
+| Deploy | **VPS** (DigitalOcean/Hetzner) | API + MySQL + Redis cùng server hoặc tách DB riêng khi cần |
+
+### Kiến trúc phân lớp
+
+```
+┌─────────────────────────────────────────┐
+│  Browser / Next.js (web)                │
+│  - Gọi API qua HTTP (REST)              │
+│  - KHÔNG kết nối trực tiếp DB           │
+└──────────────┬──────────────────────────┘
+               │ HTTP REST API
+               ▼
+┌─────────────────────────────────────────┐
+│  Express.js API (api)                   │
+│  - Xử lý logic, auth, validate          │
+│  - LAYER DUY NHẤT truy cập DB & Redis  │
+└──────────┬──────────────┬───────────────┘
+           │              │
+           ▼              ▼
+    ┌────────────┐  ┌───────────┐
+    │  MySQL 8   │  │   Redis   │
+    │  (Prisma)  │  │  (Cache)  │
+    └────────────┘  └───────────┘
+```
 
 ### Cấu trúc project
 
 ```
 calatube/
 ├── apps/
-│   ├── web/          # SvelteKit frontend
-│   └── api/          # Fastify backend
-├── packages/
-│   └── db/           # Drizzle schema dùng chung
+│   ├── web/          # Next.js 15 frontend (chỉ gọi API, không chạm DB)
+│   └── api/          # Express.js backend (kết nối MySQL + Redis)
+└── packages/
+    └── db/           # Prisma schema + generated client (chỉ api/ dùng)
 ```
 
 ### Chiến lược cache (Redis)

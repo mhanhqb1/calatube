@@ -1,7 +1,4 @@
-import { api } from '$lib/api';
 import type { PageLoad } from './$types';
+import { api } from '$lib/api.js';
 
-export const load: PageLoad = async () => {
-  const tags = await api.admin.tags.list();
-  return { tags };
-};
+export const load: PageLoad = async () => ({ tags: await api.admin.tags.list() });

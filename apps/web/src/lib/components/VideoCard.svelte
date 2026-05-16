@@ -1,50 +1,40 @@
 <script lang="ts">
-  import type { VideoCard } from '$lib/api';
+  import type { VideoSummary } from '$lib/api.js';
+  import { formatViews, formatDuration } from '$lib/api.js';
 
-  let { video }: { video: VideoCard } = $props();
+  let { video }: { video: VideoSummary } = $props();
 
-  function formatViews(n: number): string {
-    if (n >= 1_000_000) return (n / 1_000_000).toFixed(1) + 'tr';
-    if (n >= 1_000) return (n / 1_000).toFixed(0) + 'k';
-    return String(n);
-  }
+  const thumb = video.thumbnailUrl ?? `https://img.youtube.com/vi/${video.youtubeId}/maxresdefault.jpg`;
 </script>
 
-<a href="/xem/{video.slug}" class="card block group overflow-hidden">
-  <div class="relative aspect-video bg-gray-900 overflow-hidden rounded-t-xl">
-    {#if video.thumbnailUrl}
-      <img src={video.thumbnailUrl} alt={video.title}
-        class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-        loading="lazy" />
-    {:else}
-      <div class="w-full h-full flex items-center justify-center text-gray-600">
-        <svg class="w-12 h-12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1"
-            d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1"
-            d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-        </svg>
-      </div>
+<a href="/xem/{video.slug}" class="group block">
+  <div class="relative aspect-video rounded-xl overflow-hidden bg-[#13131f]">
+    <img
+      src={thumb}
+      alt={video.title}
+      loading="lazy"
+      class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+    />
+    {#if video.duration}
+      <span class="absolute bottom-2 right-2 bg-black/80 text-white text-xs font-medium px-1.5 py-0.5 rounded">
+        {formatDuration(video.duration)}
+      </span>
     {/if}
-
     {#if video.type === 'series' && video.seriesOrder}
-      <span class="absolute top-2 right-2 bg-purple-600 text-white text-xs font-semibold px-2 py-0.5 rounded-full">
+      <span class="absolute top-2 left-2 bg-[#7c3aed] text-white text-xs font-semibold px-2 py-0.5 rounded">
         Tập {video.seriesOrder}
       </span>
     {/if}
-
-    <div class="absolute bottom-0 left-0 right-0 h-16
-      bg-gradient-to-t from-black/90 to-transparent"></div>
-
-    <span class="absolute bottom-2 right-2 text-xs text-gray-300 bg-black/60 px-1.5 py-0.5 rounded">
-      {formatViews(video.viewCount)} lượt xem
-    </span>
+    <div class="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">
+      <div class="w-12 h-12 rounded-full bg-white/90 flex items-center justify-center">
+        <svg class="w-5 h-5 fill-[#080810] ml-0.5" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+      </div>
+    </div>
   </div>
-
-  <div class="p-3">
-    <h3 class="text-sm font-semibold text-white line-clamp-2 leading-snug">{video.title}</h3>
-    {#if video.seriesTitle}
-      <p class="text-xs text-purple-400 mt-1 truncate">{video.seriesTitle}</p>
-    {/if}
+  <div class="mt-2 px-0.5">
+    <h3 class="text-sm font-semibold text-[#f8fafc] line-clamp-2 leading-snug group-hover:text-[#a78bfa] transition-colors">
+      {video.title}
+    </h3>
+    <p class="text-xs text-[#6b7280] mt-1">{formatViews(video.viewCount)}</p>
   </div>
 </a>

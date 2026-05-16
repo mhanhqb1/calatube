@@ -18,7 +18,7 @@ Design specs are in [CalaTube-Ideas.md](CalaTube-Ideas.md) and [CalaTube-Databas
 |---|---|
 | Frontend | SvelteKit 2 + Tailwind CSS 4 + Svelte 5 |
 | API | Fastify 4 (Node.js ESM) |
-| Database | PostgreSQL 16 + Drizzle ORM |
+| Database | MySQL 8 + Drizzle ORM |
 | Cache | Redis 7 |
 | Package manager | pnpm 9 (workspaces) |
 
@@ -69,14 +69,14 @@ pnpm --filter @calatube/web check  # svelte-check (TypeScript + Svelte)
 Copy `.env.example` to `.env` in the root. The API dev server loads it via `tsx --env-file=../../.env`. The web app reads env from `apps/web/.env` (Vite uses `PUBLIC_` prefix for browser-exposed vars).
 
 ```
-DATABASE_URL=postgresql://calatube:calatube@localhost:5432/calatube
+DATABASE_URL=mysql://calatube:calatube@localhost:3306/calatube
 REDIS_URL=redis://localhost:6379
 API_PORT=3000
 PUBLIC_API_URL=http://localhost:3000
 # YOUTUBE_API_KEY=  (optional — only for duration/view count)
 ```
 
-## Auth Architecture (Phase 2)
+## Planned Auth Architecture (Phase 2 — in progress)
 
 JWT stateless auth with refresh token rotation:
 - **Access token**: 15min JWT signed with `JWT_SECRET`, sent as `Authorization: Bearer <token>` header
@@ -85,7 +85,7 @@ JWT stateless auth with refresh token rotation:
 - **CORS**: `credentials: true` required — already set in `src/index.ts`
 - Add `JWT_SECRET` to your `.env` (see `.env.example`)
 
-Protected API routes use `{ preHandler: [app.authenticate] }`. The `authenticate` decorator is registered via `registerAuth(app)` in `src/lib/auth.ts`.
+Protected API routes will use `{ preHandler: [app.authenticate] }`. The `authenticate` decorator is registered via `registerAuth(app)` in `src/lib/auth.ts`.
 
 ## Architecture
 
@@ -104,16 +104,15 @@ Caching pattern: public read routes call `cached(key, ttl, dbQuery)`. Admin writ
 
 SvelteKit with file-based routing under `src/routes/`:
 - `/` — homepage (latest videos + genre sections)
-- `/xem/[slug]` — video player (with comments + favorite button + history tracking)
-- `/series/[slug]` — series page (with favorite + follow buttons)
+- `/xem/[slug]` — video player
+- `/series/[slug]` — series page
 - `/the-loai/[slug]` — genre browse
 - `/tim-kiem` — search
-- `/dang-nhap` — login
-- `/dang-ky` — register
-- `/tai-khoan` — profile (history, favorites, following tabs)
 - `/admin` — admin CRUD (videos, series, genres, channels, tags)
 
-All API calls go through `src/lib/api.ts`, which exports a typed `api` object and all shared TypeScript interfaces. Auth state lives in `$lib/auth.svelte.ts` (Svelte 5 runes class, restored from `sessionStorage` via `hooks.client.ts`). Reusable UI components: `Comments.svelte`, `FavoriteButton.svelte`, `FollowButton.svelte`.
+All API calls go through `src/lib/api.ts`, which exports a typed `api` object and all shared TypeScript interfaces. Reusable UI components: `Navbar.svelte`, `SeriesCard.svelte`, `VideoCard.svelte`.
+
+Phase 2 auth/social routes (`/dang-nhap`, `/dang-ky`, `/tai-khoan`) and their components (`Comments.svelte`, `FavoriteButton.svelte`, `FollowButton.svelte`, `auth.svelte.ts`) are not yet implemented.
 
 ### Database (`packages/db`)
 
@@ -122,10 +121,10 @@ Single schema file at `src/schema.ts`. Exported via `src/index.ts` as `{ db, ...
 ## Database Design Decisions
 
 - **`videos.type`** is `'single'` or `'series'`; a `CHECK` constraint (`chk_series_consistency`) enforces that `series_id` and `series_order` are set if and only if `type = 'series'`
-- **`series.total_episodes`** is kept in sync by a PostgreSQL trigger on `videos` — never update it manually
-- Primary keys use `SERIAL` for faster joins and smaller indexes
-- `view_count` must be batch-updated via Redis to avoid write storms — never increment per-request directly in PostgreSQL
-- Full-text search uses a GIN index on `to_tsvector('simple', title || ' ' || description)` — applied to both `videos` and `series` tables
+- **`series.total_episodes`** is kept in sync by a MySQL trigger on `videos` — never update it manually (trigger must be applied via raw SQL after `db:push`)
+- Primary keys use `INT AUTO_INCREMENT` for faster joins and smaller indexes
+- `view_count` must be batch-updated via Redis to avoid write storms — never increment per-request directly in MySQL
+- Full-text search uses a `FULLTEXT` index on `(title, description)` — applied to both `videos` and `series` tables; queries use `MATCH...AGAINST ... IN NATURAL LANGUAGE MODE`
 
 ## YouTube Integration
 
@@ -148,5 +147,5 @@ Single schema file at `src/schema.ts`. Exported via `src/index.ts` as `{ db, ...
 ## Development Phases
 
 - **Phase 1 (MVP):** Homepage, video player, series pages, basic search, admin CRUD — done
-- **Phase 2:** User auth, favorites, watch history, series following, comments — done
-- **Phase 3:** PWA, push notifications, personalized recommendations ← current
+- **Phase 2:** User auth, favorites, watch history, series following, comments ← current
+- **Phase 3:** PWA, push notifications, personalized recommendations

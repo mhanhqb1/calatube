@@ -1,17 +1,19 @@
-import { api } from '$lib/api';
 import type { PageLoad } from './$types';
+import { api } from '$lib/api.js';
 
 export const load: PageLoad = async () => {
-  const [latest, genres] = await Promise.all([
-    api.videos.list({ limit: '20', status: 'published' }),
+  const [latestVideos, genres] = await Promise.all([
+    api.videos.list(20),
     api.genres.list(),
   ]);
 
-  const genreVideos = await Promise.all(
-    genres.slice(0, 4).map((g) =>
-      api.genres.videos(g.slug).then((videos) => ({ genre: g, videos: videos.slice(0, 8) }))
-    )
+  // Load first 6 genres with their videos (4 each)
+  const genreSections = await Promise.all(
+    genres.slice(0, 6).map(async (genre) => {
+      const { videos } = await api.genres.get(genre.slug);
+      return { genre, videos: videos.slice(0, 6) };
+    })
   );
 
-  return { latest, genres, genreVideos };
+  return { latestVideos, genres, genreSections };
 };

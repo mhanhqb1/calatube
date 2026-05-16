@@ -1,46 +1,42 @@
-import type { FastifyPluginAsync } from 'fastify';
+import type { FastifyInstance } from 'fastify';
 import { db, genres } from '@calatube/db';
 import { eq } from 'drizzle-orm';
 import { invalidate } from '../../lib/redis.js';
-import { toSlug } from '../../lib/slug.js';
+import { makeSlug } from '../../lib/slug.js';
 
-export const adminGenresRoutes: FastifyPluginAsync = async (app) => {
-  app.get('/', async () => db.select().from(genres));
+export default async function adminGenresRoutes(app: FastifyInstance) {
+  app.get('/api/admin/genres', async () => db.select().from(genres).orderBy(genres.sortOrder));
 
-  app.post('/', async (req, reply) => {
-    const body = req.body as {
-      name: string;
-      description?: string;
-      color?: string;
-      icon?: string;
-      sortOrder?: number;
-    };
-    const [row] = await db.insert(genres).values({
-      name:        body.name,
-      slug:        toSlug(body.name),
-      description: body.description,
-      color:       body.color,
-      icon:        body.icon,
-      sortOrder:   body.sortOrder ?? 0,
-    }).returning();
-    await invalidate('genres:list');
-    return reply.status(201).send(row);
+  app.post<{ Body: { name: string; description?: string; color?: string; icon?: string; sortOrder?: number } }>(
+    '/api/admin/genres',
+    async (req, reply) => {
+      const { name, description, color, icon, sortOrder } = req.body;
+      const slug = makeSlug(name);
+      const [{ id }] = await db.insert(genres).values({ name, slug, description, color, icon, sortOrder: sortOrder ?? 0 }).$returningId();
+      const [row] = await db.select().from(genres).where(eq(genres.id, id));
+      await invalidate('genres:all');
+      reply.code(201);
+      return row;
+    }
+  );
+
+  app.put<{ Params: { id: string }; Body: { name?: string; description?: string; color?: string; icon?: string; sortOrder?: number } }>(
+    '/api/admin/genres/:id',
+    async (req) => {
+      const id = parseInt(req.params.id);
+      const { name, ...rest } = req.body;
+      const updates = { ...rest, ...(name ? { name, slug: makeSlug(name) } : {}) };
+      await db.update(genres).set(updates).where(eq(genres.id, id));
+      const [row] = await db.select().from(genres).where(eq(genres.id, id));
+      await invalidate('genres:all');
+      return row;
+    }
+  );
+
+  app.delete<{ Params: { id: string } }>('/api/admin/genres/:id', async (req) => {
+    const id = parseInt(req.params.id);
+    await db.delete(genres).where(eq(genres.id, id));
+    await invalidate('genres:all');
+    return { ok: true };
   });
-
-  app.patch('/:id', async (req, reply) => {
-    const id = Number((req.params as { id: string }).id);
-    const body = req.body as Partial<typeof genres.$inferInsert>;
-    const [updated] = await db.update(genres).set(body).where(eq(genres.id, id)).returning();
-    if (!updated) return reply.status(404).send({ error: 'Không tìm thấy thể loại' });
-    await invalidate('genres:list');
-    return updated;
-  });
-
-  app.delete('/:id', async (req, reply) => {
-    const id = Number((req.params as { id: string }).id);
-    const [deleted] = await db.delete(genres).where(eq(genres.id, id)).returning();
-    if (!deleted) return reply.status(404).send({ error: 'Không tìm thấy thể loại' });
-    await invalidate('genres:list');
-    return { success: true };
-  });
-};
+}

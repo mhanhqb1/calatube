@@ -1,64 +1,47 @@
-import type { FastifyPluginAsync } from 'fastify';
-import { db, series, videos, genres, seriesGenres, tags, seriesTags } from '@calatube/db';
-import { eq, desc } from 'drizzle-orm';
+import type { FastifyInstance } from 'fastify';
+import { db, series, videos, genres, tags, seriesGenres, seriesTags } from '@calatube/db';
+import { eq, and, desc } from 'drizzle-orm';
 import { cached } from '../lib/redis.js';
 
-export const seriesRoutes: FastifyPluginAsync = async (app) => {
-  // GET /api/series — danh sách series
-  app.get('/', async (req) => {
-    const { page = '1', limit = '20', status } = req.query as Record<string, string>;
-    const offset = (Number(page) - 1) * Number(limit);
-
-    const cacheKey = `series:list:${page}:${limit}:${status || ''}`;
-    return cached(cacheKey, 300, async () => {
-      const rows = await db
-        .select()
-        .from(series)
-        .orderBy(desc(series.updatedAt))
-        .limit(Number(limit))
-        .offset(offset);
-      return rows;
-    });
+export default async function seriesRoutes(app: FastifyInstance) {
+  app.get<{ Querystring: { page?: string } }>('/api/series', async (req) => {
+    const page = Math.max(1, parseInt(req.query.page ?? '1'));
+    const limit = 20;
+    const offset = (page - 1) * limit;
+    return cached(`series:list:${page}`, 300, () =>
+      db.select().from(series).orderBy(desc(series.createdAt)).limit(limit).offset(offset)
+    );
   });
 
-  // GET /api/series/:slug — chi tiết series + danh sách tập
-  app.get('/:slug', async (req, reply) => {
-    const { slug } = req.params as { slug: string };
+  app.get<{ Params: { slug: string } }>('/api/series/:slug', async (req, reply) => {
+    const { slug } = req.params;
+    return cached(`series:${slug}`, 600, async () => {
+      const [ser] = await db.select().from(series).where(eq(series.slug, slug));
+      if (!ser) { reply.code(404); return { error: 'Series not found' }; }
 
-    const cacheKey = `series:${slug}`;
-    const result = await cached(cacheKey, 600, async () => {
-      const [row] = await db.select().from(series).where(eq(series.slug, slug));
-      if (!row) return null;
+      const episodes = await db
+        .select({
+          id: videos.id, title: videos.title, slug: videos.slug,
+          thumbnailUrl: videos.thumbnailUrl, seriesOrder: videos.seriesOrder,
+          viewCount: videos.viewCount, youtubeId: videos.youtubeId, duration: videos.duration,
+        })
+        .from(videos)
+        .where(and(eq(videos.seriesId, ser.id), eq(videos.status, 'published')))
+        .orderBy(videos.seriesOrder);
 
-      const [seriesGenreRows, seriesTagRows, episodes] = await Promise.all([
-        db
-          .select({ id: genres.id, name: genres.name, slug: genres.slug, color: genres.color })
-          .from(seriesGenres)
-          .innerJoin(genres, eq(seriesGenres.genreId, genres.id))
-          .where(eq(seriesGenres.seriesId, row.id)),
-        db
-          .select({ id: tags.id, name: tags.name, slug: tags.slug })
-          .from(seriesTags)
-          .innerJoin(tags, eq(seriesTags.tagId, tags.id))
-          .where(eq(seriesTags.seriesId, row.id)),
-        db
-          .select({
-            id:           videos.id,
-            title:        videos.title,
-            slug:         videos.slug,
-            seriesOrder:  videos.seriesOrder,
-            thumbnailUrl: videos.thumbnailUrl,
-            viewCount:    videos.viewCount,
-          })
-          .from(videos)
-          .where(eq(videos.seriesId, row.id))
-          .orderBy(videos.seriesOrder),
-      ]);
+      const genreList = await db
+        .select({ id: genres.id, name: genres.name, slug: genres.slug, color: genres.color })
+        .from(genres)
+        .innerJoin(seriesGenres, eq(seriesGenres.genreId, genres.id))
+        .where(eq(seriesGenres.seriesId, ser.id));
 
-      return { ...row, genres: seriesGenreRows, tags: seriesTagRows, episodes };
+      const tagList = await db
+        .select({ id: tags.id, name: tags.name, slug: tags.slug })
+        .from(tags)
+        .innerJoin(seriesTags, eq(seriesTags.tagId, tags.id))
+        .where(eq(seriesTags.seriesId, ser.id));
+
+      return { series: ser, episodes, genres: genreList, tags: tagList };
     });
-
-    if (!result) return reply.status(404).send({ error: 'Không tìm thấy series' });
-    return result;
   });
-};
+}

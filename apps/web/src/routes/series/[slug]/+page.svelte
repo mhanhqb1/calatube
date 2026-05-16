@@ -1,82 +1,85 @@
 <script lang="ts">
-  import FavoriteButton from '$lib/components/FavoriteButton.svelte';
-  import FollowButton from '$lib/components/FollowButton.svelte';
   import type { PageData } from './$types';
+  import { formatViews } from '$lib/api.js';
 
   let { data }: { data: PageData } = $props();
-  const { series } = data;
+  const { series, episodes, genres, tags } = data;
 </script>
 
 <svelte:head>
   <title>{series.title} — CalaTube</title>
-  <meta name="description" content={series.description?.slice(0, 160) ?? series.title} />
-  <meta property="og:image" content={series.thumbnailUrl ?? ''} />
+  <meta name="description" content={series.description ?? series.title} />
 </svelte:head>
 
-<div class="max-w-5xl mx-auto px-[5%] py-10 space-y-8">
+<div class="max-w-5xl mx-auto px-4 py-8">
   <!-- Header -->
-  <div class="flex flex-col md:flex-row gap-8">
+  <div class="flex flex-col sm:flex-row gap-6 mb-10">
     {#if series.thumbnailUrl}
-      <div class="w-full md:w-72 aspect-video md:aspect-auto md:h-48 rounded-xl overflow-hidden shrink-0">
-        <img src={series.thumbnailUrl} alt={series.title} class="w-full h-full object-cover" />
+      <div class="w-full sm:w-52 shrink-0 aspect-video sm:aspect-[2/3] rounded-2xl overflow-hidden bg-[#13131f]">
+        <img src={series.thumbnailUrl} alt={series.title} class="w-full h-full object-cover"/>
       </div>
     {/if}
-    <div class="space-y-3 flex-1">
-      <div class="flex items-center gap-3 flex-wrap">
-        <span class="text-xs px-2.5 py-1 rounded-full font-semibold
-          {series.status === 'completed' ? 'bg-green-600 text-white' : 'bg-yellow-500 text-black'}">
-          {series.status === 'completed' ? 'Hoàn thành' : 'Đang chiếu'}
-        </span>
-        <span class="text-sm text-gray-400">{series.totalEpisodes} tập</span>
-      </div>
-      <h1 class="text-2xl lg:text-3xl font-bold text-white">{series.title}</h1>
-
-      <div class="flex flex-wrap gap-2">
-        {#each series.genres as genre}
-          <a href="/the-loai/{genre.slug}"
-            class="text-xs px-3 py-1 rounded-full font-medium text-white"
-            style="background:{genre.color || '#7c3aed'}">
-            {genre.name}
+    <div class="flex-1 min-w-0">
+      <div class="flex flex-wrap gap-2 mb-3">
+        {#each genres as g}
+          <a href="/the-loai/{g.slug}"
+             class="px-3 py-1 rounded-full text-xs font-medium border transition-colors"
+             style="border-color:{g.color ?? '#7c3aed'}40;color:{g.color ?? '#a78bfa'};background:{g.color ?? '#7c3aed'}15;">
+            {g.name}
           </a>
         {/each}
       </div>
-
-      {#if series.description}
-        <p class="text-sm text-gray-400 leading-relaxed">{series.description}</p>
-      {/if}
-
-      <div class="flex items-center gap-3 flex-wrap pt-1">
-        {#if series.episodes.length > 0}
-          <a href="/xem/{series.episodes[0].slug}" class="btn-primary">
-            ▶ Xem từ đầu
-          </a>
-        {/if}
-        <FavoriteButton type="series" id={series.id} />
-        <FollowButton seriesId={series.id} />
+      <h1 class="text-3xl font-bold text-[#f8fafc] mb-3">{series.title}</h1>
+      <div class="flex flex-wrap items-center gap-4 text-sm text-[#9ca3af] mb-4">
+        <span class="flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+            <path d="M7 4v16M17 4v16M3 8h4m10 0h4M3 12h18M3 16h4m10 0h4"/>
+          </svg>
+          {series.totalEpisodes} tập
+        </span>
+        <span class="flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full {series.status === 'completed' ? 'bg-green-400' : 'bg-[#ec4899]'}"></span>
+          {series.status === 'completed' ? 'Hoàn thành' : 'Đang chiếu'}
+        </span>
       </div>
+      {#if series.description}
+        <p class="text-sm text-[#9ca3af] leading-relaxed mb-4">{series.description}</p>
+      {/if}
+      {#if episodes.length}
+        <a href="/xem/{episodes[0].slug}"
+           class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#7c3aed] text-white font-semibold hover:bg-[#6d28d9] transition-colors">
+          <svg class="w-5 h-5 fill-white" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+          Xem từ Tập 1
+        </a>
+      {/if}
+      {#if tags.length}
+        <div class="flex flex-wrap gap-2 mt-4">
+          {#each tags as tag}
+            <span class="px-3 py-1 rounded-full bg-[#1e1e2e] text-xs text-[#9ca3af]">#{tag.name}</span>
+          {/each}
+        </div>
+      {/if}
     </div>
   </div>
 
-  <!-- Episode list -->
+  <!-- Episodes grid -->
   <div>
-    <h2 class="text-lg font-bold text-white mb-4">Danh sách tập</h2>
-    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-      {#each series.episodes as ep}
-        <a href="/xem/{ep.slug}"
-          class="flex items-center gap-3 bg-[#12121f] border border-white/[0.06]
-                 hover:border-purple-600/40 hover:bg-[#1a1a2e] rounded-xl p-3 transition-all">
-          {#if ep.thumbnailUrl}
-            <img src={ep.thumbnailUrl} alt={ep.title}
-              class="w-20 h-12 object-cover rounded-lg shrink-0" />
-          {:else}
-            <div class="w-20 h-12 bg-gray-800 rounded-lg shrink-0 flex items-center justify-center">
-              <span class="text-gray-500 text-xs">#{ep.seriesOrder}</span>
-            </div>
-          {/if}
-          <div class="min-w-0">
-            <p class="text-xs text-purple-400 font-semibold">Tập {ep.seriesOrder}</p>
-            <p class="text-sm text-white line-clamp-2 leading-snug">{ep.title}</p>
+    <h2 class="text-lg font-bold text-[#f8fafc] mb-5">Danh sách tập ({episodes.length})</h2>
+    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+      {#each episodes as ep}
+        <a href="/xem/{ep.slug}" class="group block">
+          <div class="relative aspect-video rounded-xl overflow-hidden bg-[#13131f]">
+            <img src={ep.thumbnailUrl ?? `https://img.youtube.com/vi/${ep.youtubeId}/mqdefault.jpg`}
+                 alt="Tập {ep.seriesOrder}" loading="lazy"
+                 class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"/>
+            <span class="absolute top-2 left-2 bg-[#7c3aed] text-white text-xs font-bold px-2 py-0.5 rounded">
+              Tập {ep.seriesOrder}
+            </span>
           </div>
+          <p class="mt-2 text-xs font-medium text-[#e2e8f0] line-clamp-2 group-hover:text-[#a78bfa] transition-colors">
+            {ep.title}
+          </p>
+          <p class="text-xs text-[#6b7280] mt-0.5">{formatViews(ep.viewCount)}</p>
         </a>
       {/each}
     </div>

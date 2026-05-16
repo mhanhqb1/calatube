@@ -1,231 +1,147 @@
-import { PUBLIC_API_URL } from '$env/static/public';
-import { auth } from './auth.svelte.js';
+const BASE = import.meta.env.PUBLIC_API_URL ?? 'http://localhost:3000';
 
-const BASE = PUBLIC_API_URL;
-
-function authHeaders(): Record<string, string> {
-  return auth.accessToken ? { Authorization: `Bearer ${auth.accessToken}` } : {};
-}
-
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const res = await fetch(`${BASE}${path}`, {
-    ...init,
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json', ...authHeaders(), ...(init.headers ?? {}) },
-  });
-
-  // Try token refresh on 401
-  if (res.status === 401 && auth.accessToken) {
-    const refreshed = await tryRefresh();
-    if (refreshed) {
-      const retryRes = await fetch(`${BASE}${path}`, {
-        ...init,
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json', ...authHeaders(), ...(init.headers ?? {}) },
-      });
-      if (!retryRes.ok) throw new Error(`API error ${retryRes.status}: ${path}`);
-      return retryRes.json();
-    }
-    auth.logout();
-  }
-
-  if (!res.ok) throw new Error(`API error ${res.status}: ${path}`);
+async function get<T>(path: string): Promise<T> {
+  const res = await fetch(`${BASE}${path}`);
+  if (!res.ok) throw new Error(`${res.status} ${path}`);
   return res.json();
 }
 
-async function tryRefresh(): Promise<boolean> {
-  try {
-    const res = await fetch(`${BASE}/api/auth/refresh`, {
-      method: 'POST',
-      credentials: 'include',
-    });
-    if (!res.ok) return false;
-    const { accessToken } = await res.json();
-    auth.updateToken(accessToken);
-    return true;
-  } catch {
-    return false;
-  }
+async function post<T>(path: string, body: unknown): Promise<T> {
+  const res = await fetch(`${BASE}${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error(`${res.status} ${path}`);
+  return res.json();
 }
 
-function get<T>(path: string) { return request<T>(path); }
-function post<T>(path: string, body?: unknown) {
-  return request<T>(path, { method: 'POST', body: body !== undefined ? JSON.stringify(body) : undefined });
+async function put<T>(path: string, body: unknown): Promise<T> {
+  const res = await fetch(`${BASE}${path}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error(`${res.status} ${path}`);
+  return res.json();
 }
-function patch<T>(path: string, body: unknown) {
-  return request<T>(path, { method: 'PATCH', body: JSON.stringify(body) });
+
+async function del(path: string): Promise<void> {
+  await fetch(`${BASE}${path}`, { method: 'DELETE' });
 }
-function del<T>(path: string) { return request<T>(path, { method: 'DELETE' }); }
+
+// ─── Shared types ──────────────────────────────────────────────────────────────
+
+export interface VideoSummary {
+  id: number;
+  title: string;
+  slug: string;
+  thumbnailUrl: string | null;
+  type: string;
+  viewCount: number;
+  publishedAt: string | null;
+  youtubeId: string;
+  duration: number | null;
+  seriesId: number | null;
+  seriesOrder: number | null;
+}
+
+export interface VideoDetail extends VideoSummary {
+  youtubeUrl: string;
+  description: string | null;
+  channelId: number | null;
+  status: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SeriesSummary {
+  id: number;
+  title: string;
+  slug: string;
+  thumbnailUrl: string | null;
+  status: string;
+  totalEpisodes: number;
+  createdAt: string;
+}
+
+export interface Genre {
+  id: number;
+  name: string;
+  slug: string;
+  color: string | null;
+  icon: string | null;
+  sortOrder: number;
+}
+
+export interface Tag { id: number; name: string; slug: string; }
+export interface Channel { id: number; name: string; slug: string; youtubeChannelUrl: string | null; avatarUrl: string | null; description: string | null; }
+
+// ─── Public API ────────────────────────────────────────────────────────────────
 
 export const api = {
+  genres: {
+    list: () => get<Genre[]>('/api/genres'),
+    get: (slug: string, page = 1) => get<{ genre: Genre; videos: VideoSummary[]; page: number; limit: number }>(`/api/genres/${slug}?page=${page}`),
+  },
   videos: {
-    list: (params?: Record<string, string>) => {
-      const qs = params ? '?' + new URLSearchParams(params).toString() : '';
-      return get<VideoCard[]>(`/api/videos${qs}`);
-    },
-    get: (slug: string) => get<VideoDetail>(`/api/videos/${slug}`),
-    episodes: (slug: string) => get<Episode[]>(`/api/videos/${slug}/episodes`),
+    list: (limit = 20) => get<VideoSummary[]>(`/api/videos?limit=${limit}`),
+    get: (slug: string) => get<{ video: VideoDetail; channel: Channel | null; series: SeriesSummary | null; genres: Genre[]; tags: Tag[]; episodes: VideoDetail[]; related: VideoSummary[] }>(`/api/videos/${slug}`),
+    view: (id: number) => post(`/api/videos/${id}/view`, {}),
   },
   series: {
-    list: (params?: Record<string, string>) => {
-      const qs = params ? '?' + new URLSearchParams(params).toString() : '';
-      return get<SeriesCard[]>(`/api/series${qs}`);
-    },
-    get: (slug: string) => get<SeriesDetail>(`/api/series/${slug}`),
+    list: (page = 1) => get<SeriesSummary[]>(`/api/series?page=${page}`),
+    get: (slug: string) => get<{ series: SeriesSummary; episodes: VideoSummary[]; genres: Genre[]; tags: Tag[] }>(`/api/series/${slug}`),
   },
-  genres: {
-    list: () => get<Genre[]>(`/api/genres`),
-    videos: (slug: string, page = '1') =>
-      get<VideoCard[]>(`/api/genres/${slug}/videos?page=${page}`),
-  },
-  channels: {
-    list: () => get<Channel[]>(`/api/channels`),
-  },
-  search: (q: string, type = 'all') =>
-    get<SearchResult>(`/api/search?q=${encodeURIComponent(q)}&type=${type}`),
+  search: (q: string, type?: string, page = 1) =>
+    get<{ videos: VideoSummary[]; series: SeriesSummary[]; query: string; page: number; limit: number }>(
+      `/api/search?q=${encodeURIComponent(q)}${type ? `&type=${type}` : ''}&page=${page}`
+    ),
 
-  auth: {
-    register: (body: { email: string; username: string; password: string; displayName?: string }) =>
-      post<{ user: User; accessToken: string }>('/api/auth/register', body),
-    login: (body: { email: string; password: string }) =>
-      post<{ user: User; accessToken: string }>('/api/auth/login', body),
-    refresh: () => post<{ accessToken: string }>('/api/auth/refresh'),
-    logout: () => post('/api/auth/logout'),
-    me: () => get<{ user: User | null }>('/api/auth/me'),
-  },
-
-  favorites: {
-    videos: () => get<FavoriteVideo[]>('/api/favorites/videos'),
-    toggleVideo: (id: number) => post<{ favorited: boolean }>(`/api/favorites/videos/${id}`),
-    series: () => get<FavoriteSeries[]>('/api/favorites/series'),
-    toggleSeries: (id: number) => post<{ favorited: boolean }>(`/api/favorites/series/${id}`),
-  },
-
-  history: {
-    list: (limit?: number) => get<HistoryEntry[]>(`/api/history${limit ? `?limit=${limit}` : ''}`),
-    record: (videoId: number, progress?: number) => post('/api/history', { videoId, progress }),
-    clear: () => del('/api/history'),
-  },
-
-  follows: {
-    series: () => get<FollowedSeries[]>('/api/follows/series'),
-    toggleSeries: (id: number) => post<{ following: boolean }>(`/api/follows/series/${id}`),
-  },
-
-  comments: {
-    list: (videoSlug: string, page = '1') =>
-      get<Comment[]>(`/api/comments/${videoSlug}?page=${page}`),
-    create: (videoSlug: string, content: string) =>
-      post<Comment>(`/api/comments/${videoSlug}`, { content }),
-    delete: (videoSlug: string, id: number) =>
-      del<{ success: boolean }>(`/api/comments/${videoSlug}/${id}`),
-  },
-
+  // Admin
   admin: {
     videos: {
-      list: () => get<VideoDetail[]>('/api/admin/videos'),
-      create: (body: unknown) => post<VideoDetail>('/api/admin/videos', body),
-      update: (id: number, body: unknown) => patch<VideoDetail>(`/api/admin/videos/${id}`, body),
-      delete: (id: number) => del<{ success: boolean }>(`/api/admin/videos/${id}`),
+      list: (page = 1) => get<{ videos: VideoDetail[]; page: number; limit: number }>(`/api/admin/videos?page=${page}`),
+      fetchMeta: (url: string) => post<{ youtubeId: string; title: string; thumbnail: string }>('/api/admin/videos/fetch-meta', { url }),
+      create: (body: Record<string, unknown>) => post<VideoDetail>('/api/admin/videos', body),
+      update: (id: number, body: Record<string, unknown>) => put<VideoDetail>(`/api/admin/videos/${id}`, body),
+      delete: (id: number) => del(`/api/admin/videos/${id}`),
     },
     series: {
-      list: () => get<SeriesDetail[]>('/api/admin/series'),
-      create: (body: unknown) => post<SeriesDetail>('/api/admin/series', body),
-      update: (id: number, body: unknown) => patch<SeriesDetail>(`/api/admin/series/${id}`, body),
-      delete: (id: number) => del<{ success: boolean }>(`/api/admin/series/${id}`),
+      list: () => get<SeriesSummary[]>('/api/admin/series'),
+      create: (body: Record<string, unknown>) => post<SeriesSummary>('/api/admin/series', body),
+      update: (id: number, body: Record<string, unknown>) => put<SeriesSummary>(`/api/admin/series/${id}`, body),
+      delete: (id: number) => del(`/api/admin/series/${id}`),
     },
     genres: {
       list: () => get<Genre[]>('/api/admin/genres'),
-      create: (body: unknown) => post<Genre>('/api/admin/genres', body),
-      update: (id: number, body: unknown) => patch<Genre>(`/api/admin/genres/${id}`, body),
-      delete: (id: number) => del<{ success: boolean }>(`/api/admin/genres/${id}`),
+      create: (body: Record<string, unknown>) => post<Genre>('/api/admin/genres', body),
+      update: (id: number, body: Record<string, unknown>) => put<Genre>(`/api/admin/genres/${id}`, body),
+      delete: (id: number) => del(`/api/admin/genres/${id}`),
     },
     channels: {
       list: () => get<Channel[]>('/api/admin/channels'),
-      create: (body: unknown) => post<Channel>('/api/admin/channels', body),
-      update: (id: number, body: unknown) => patch<Channel>(`/api/admin/channels/${id}`, body),
-      delete: (id: number) => del<{ success: boolean }>(`/api/admin/channels/${id}`),
+      create: (body: Record<string, unknown>) => post<Channel>('/api/admin/channels', body),
+      update: (id: number, body: Record<string, unknown>) => put<Channel>(`/api/admin/channels/${id}`, body),
+      delete: (id: number) => del(`/api/admin/channels/${id}`),
     },
     tags: {
-      list: () => get<Tag[]>('/api/admin/tags'),
+      list: (q?: string) => get<Tag[]>(`/api/admin/tags${q ? `?q=${encodeURIComponent(q)}` : ''}`),
       create: (name: string) => post<Tag>('/api/admin/tags', { name }),
-      delete: (id: number) => del<{ success: boolean }>(`/api/admin/tags/${id}`),
+      delete: (id: number) => del(`/api/admin/tags/${id}`),
     },
   },
 };
 
-// ─── Types ───────────────────────────────────────
-
-export interface User {
-  id: number; email: string; username: string; displayName?: string;
-  avatarUrl?: string; role: string; isActive: boolean; createdAt: string;
+export function formatViews(n: number): string {
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M lượt xem`;
+  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K lượt xem`;
+  return `${n} lượt xem`;
 }
 
-export interface Genre {
-  id: number; name: string; slug: string; color?: string; icon?: string; sortOrder: number; description?: string;
-}
-
-export interface Channel {
-  id: number; name: string; slug: string;
-  youtubeChannelId?: string; youtubeChannelUrl?: string; avatarUrl?: string; description?: string;
-}
-
-export interface Tag {
-  id: number; name: string; slug: string;
-}
-
-export interface VideoCard {
-  id: number; title: string; slug: string; thumbnailUrl?: string;
-  type: 'single' | 'series'; viewCount: number; publishedAt?: string;
-  seriesId?: number; seriesOrder?: number; seriesTitle?: string;
-}
-
-export interface Episode {
-  id: number; title: string; slug: string; seriesOrder?: number; thumbnailUrl?: string;
-}
-
-export interface VideoDetail extends VideoCard {
-  youtubeId: string; youtubeUrl: string; description?: string; duration?: number;
-  status: string; channelId?: number; channelName?: string;
-  seriesSlug?: string; seriesStatus?: string; totalEpisodes?: number;
-  genres: Genre[]; tags: Tag[];
-}
-
-export interface SeriesCard {
-  id: number; title: string; slug: string; thumbnailUrl?: string;
-  status: string; totalEpisodes: number; updatedAt: string;
-}
-
-export interface SeriesDetail extends SeriesCard {
-  description?: string;
-  genres: Genre[]; tags: Tag[];
-  episodes: Episode[];
-}
-
-export interface SearchResult {
-  videos: VideoCard[];
-  series: SeriesCard[];
-}
-
-export interface Comment {
-  id: number; content: string; createdAt: string;
-  userId: number; username: string; displayName?: string; avatarUrl?: string;
-}
-
-export interface FavoriteVideo extends VideoCard {
-  favoritedAt: string;
-}
-
-export interface FavoriteSeries extends SeriesCard {
-  favoritedAt: string;
-}
-
-export interface HistoryEntry {
-  videoId: number; title: string; slug: string;
-  thumbnailUrl?: string; type: string; seriesOrder?: number;
-  progress: number; watchedAt: string;
-}
-
-export interface FollowedSeries extends SeriesCard {
-  followedAt: string;
+export function formatDuration(seconds: number | null): string {
+  if (!seconds) return '';
+  const m = Math.floor(seconds / 60);
+  const s = seconds % 60;
+  return `${m}:${s.toString().padStart(2, '0')}`;
 }

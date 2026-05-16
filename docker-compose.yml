@@ -1,37 +1,23 @@
 services:
-  postgres:
-    image: postgres:16-alpine
-    container_name: calatube_postgres
-    restart: unless-stopped
+  mysql:
+    image: mysql:8
     environment:
-      POSTGRES_USER: calatube
-      POSTGRES_PASSWORD: calatube
-      POSTGRES_DB: calatube
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: calatube
+      MYSQL_USER: calatube
+      MYSQL_PASSWORD: calatube
     ports:
-      - "5432:5432"
+      - "3306:3306"
     volumes:
-      - postgres_data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U calatube"]
-      interval: 5s
-      timeout: 5s
-      retries: 5
+      - mysqldata:/var/lib/mysql
 
   redis:
     image: redis:7-alpine
-    container_name: calatube_redis
-    restart: unless-stopped
     ports:
       - "6379:6379"
     volumes:
-      - redis_data:/data
-    command: redis-server --appendonly yes
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 5s
-      timeout: 5s
-      retries: 5
+      - redisdata:/data
 
 volumes:
-  postgres_data:
-  redis_data:
+  mysqldata:
+  redisdata:
