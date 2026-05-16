@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { PageData } from './$types';
   import { formatViews } from '$lib/api.js';
+  import FollowButton from '$lib/components/FollowButton.svelte';
 
   let { data }: { data: PageData } = $props();
   const { series, episodes, genres, tags } = data;
@@ -45,13 +46,16 @@
       {#if series.description}
         <p class="text-sm text-[#9ca3af] leading-relaxed mb-4">{series.description}</p>
       {/if}
-      {#if episodes.length}
-        <a href="/xem/{episodes[0].slug}"
-           class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#7c3aed] text-white font-semibold hover:bg-[#6d28d9] transition-colors">
-          <svg class="w-5 h-5 fill-white" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
-          Xem từ Tập 1
-        </a>
-      {/if}
+      <div class="flex flex-wrap gap-3">
+        {#if episodes.length}
+          <a href="/xem/{episodes[0].slug}"
+             class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#7c3aed] text-white font-semibold hover:bg-[#6d28d9] transition-colors">
+            <svg class="w-5 h-5 fill-white" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+            Xem từ Tập 1
+          </a>
+        {/if}
+        <FollowButton seriesId={series.id} />
+      </div>
       {#if tags.length}
         <div class="flex flex-wrap gap-2 mt-4">
           {#each tags as tag}

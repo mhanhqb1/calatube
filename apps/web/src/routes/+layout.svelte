@@ -1,8 +1,12 @@
 <script lang="ts">
   import '../app.css';
+  import { onMount } from 'svelte';
   import Navbar from '$lib/components/Navbar.svelte';
+  import { auth } from '$lib/auth.svelte.js';
 
   let { children } = $props();
+
+  onMount(() => { auth.init(); });
 </script>
 
 <Navbar />

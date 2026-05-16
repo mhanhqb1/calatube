@@ -15,7 +15,8 @@
     "build": "tsc",
     "db:push": "drizzle-kit push --config=drizzle.config.ts",
     "db:studio": "drizzle-kit studio --config=drizzle.config.ts",
-    "db:seed": "tsx --env-file=../../.env src/seed.ts"
+    "db:seed": "tsx --env-file=../../.env src/seed.ts",
+    "migrate:phase2": "tsx --env-file=../../.env src/migrate-phase2.ts"
   },
   "dependencies": {
     "drizzle-orm": "^0.39.3",

@@ -2,7 +2,10 @@
   import type { PageData } from './$types';
   import { onMount } from 'svelte';
   import { api, formatViews } from '$lib/api.js';
+  import { auth } from '$lib/auth.svelte.js';
   import VideoCard from '$lib/components/VideoCard.svelte';
+  import FavoriteButton from '$lib/components/FavoriteButton.svelte';
+  import Comments from '$lib/components/Comments.svelte';
 
   let { data }: { data: PageData } = $props();
 
@@ -18,6 +21,7 @@
 
   onMount(() => {
     api.videos.view(video.id).catch(() => {});
+    if (auth.isLoggedIn) api.user.history.record(video.id).catch(() => {});
   });
 </script>
 
@@ -47,6 +51,11 @@
       <!-- Title + meta -->
       <div class="mt-5">
         <h1 class="text-xl sm:text-2xl font-bold text-[#f8fafc] leading-snug">{video.title}</h1>
+
+        <!-- Action buttons -->
+        <div class="flex flex-wrap gap-3 mt-4">
+          <FavoriteButton videoId={video.id} />
+        </div>
 
         <div class="flex flex-wrap items-center gap-3 mt-3 text-sm text-[#9ca3af]">
           <span>{formatViews(video.viewCount)}</span>
@@ -128,6 +137,9 @@
             {/each}
           </div>
         {/if}
+
+        <!-- Comments -->
+        <Comments videoId={video.id} />
       </div>
     </div>
 

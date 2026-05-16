@@ -7,7 +7,8 @@
     "build": "pnpm --filter @calatube/db build && pnpm --filter @calatube/api build && pnpm --filter @calatube/web build",
     "db:push": "pnpm --filter @calatube/db db:push",
     "db:studio": "pnpm --filter @calatube/db db:studio",
-    "db:seed": "pnpm --filter @calatube/db db:seed"
+    "db:seed": "pnpm --filter @calatube/db db:seed",
+    "migrate:phase2": "pnpm --filter @calatube/db migrate:phase2"
   },
   "devDependencies": {
     "concurrently": "^9.1.0",

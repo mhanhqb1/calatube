@@ -106,3 +106,54 @@ export const seriesTags = mysqlTable('series_tags', {
   seriesId: int('series_id').notNull().references(() => series.id, { onDelete: 'cascade' }),
   tagId:    int('tag_id').notNull().references(() => tags.id, { onDelete: 'cascade' }),
 }, (t) => [primaryKey({ columns: [t.seriesId, t.tagId] })]);
+
+// ─── Phase 2: user tables ────────────────────────────────────────────────────
+
+export const users = mysqlTable('users', {
+  id:           int('id').autoincrement().primaryKey(),
+  email:        varchar('email', { length: 255 }).notNull().unique(),
+  passwordHash: varchar('password_hash', { length: 255 }),
+  username:     varchar('username', { length: 100 }).notNull().unique(),
+  avatarUrl:    varchar('avatar_url', { length: 500 }),
+  role:         varchar('role', { length: 20 }).notNull().default('user'),
+  createdAt:    timestamp('created_at').notNull().defaultNow(),
+  updatedAt:    timestamp('updated_at').notNull().defaultNow(),
+});
+
+export const refreshTokens = mysqlTable('refresh_tokens', {
+  id:        int('id').autoincrement().primaryKey(),
+  userId:    int('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  token:     varchar('token', { length: 255 }).notNull().unique(),
+  expiresAt: timestamp('expires_at').notNull(),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+}, (t) => [index('idx_refresh_tokens_user').on(t.userId)]);
+
+export const userFavorites = mysqlTable('user_favorites', {
+  userId:    int('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  videoId:   int('video_id').notNull().references(() => videos.id, { onDelete: 'cascade' }),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+}, (t) => [primaryKey({ columns: [t.userId, t.videoId] })]);
+
+export const watchHistory = mysqlTable('watch_history', {
+  userId:    int('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  videoId:   int('video_id').notNull().references(() => videos.id, { onDelete: 'cascade' }),
+  watchedAt: timestamp('watched_at').notNull().defaultNow(),
+}, (t) => [
+  primaryKey({ columns: [t.userId, t.videoId] }),
+  index('idx_watch_history_user').on(t.userId, t.watchedAt),
+]);
+
+export const seriesFollows = mysqlTable('series_follows', {
+  userId:    int('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  seriesId:  int('series_id').notNull().references(() => series.id, { onDelete: 'cascade' }),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+}, (t) => [primaryKey({ columns: [t.userId, t.seriesId] })]);
+
+export const comments = mysqlTable('comments', {
+  id:        int('id').autoincrement().primaryKey(),
+  userId:    int('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  videoId:   int('video_id').notNull().references(() => videos.id, { onDelete: 'cascade' }),
+  content:   text('content').notNull(),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+  updatedAt: timestamp('updated_at').notNull().defaultNow(),
+}, (t) => [index('idx_comments_video').on(t.videoId)]);

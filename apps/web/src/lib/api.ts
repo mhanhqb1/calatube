@@ -1,3 +1,5 @@
+import { auth } from './auth.svelte.js';
+
 const BASE = import.meta.env.PUBLIC_API_URL ?? 'http://localhost:3000';
 
 async function get<T>(path: string): Promise<T> {
@@ -30,7 +32,48 @@ async function del(path: string): Promise<void> {
   await fetch(`${BASE}${path}`, { method: 'DELETE' });
 }
 
+// Auth-required fetch helpers
+async function authGet<T>(path: string): Promise<T> {
+  const res = await auth.fetch(path);
+  if (!res.ok) throw new Error(`${res.status} ${path}`);
+  return res.json();
+}
+
+async function authPost<T>(path: string, body: unknown = {}): Promise<T> {
+  const res = await auth.fetch(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error(`${res.status} ${path}`);
+  return res.json();
+}
+
+async function authDelete(path: string): Promise<void> {
+  await auth.fetch(path, { method: 'DELETE' });
+}
+
+async function authPut<T>(path: string, body: unknown): Promise<T> {
+  const res = await auth.fetch(path, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error(`${res.status} ${path}`);
+  return res.json();
+}
+
 // ─── Shared types ──────────────────────────────────────────────────────────────
+
+// ─── Phase 2 types ─────────────────────────────────────────────────────────────
+
+export interface Comment {
+  id: number;
+  content: string;
+  createdAt: string;
+  updatedAt: string;
+  user: { id: number; username: string; avatarUrl: string | null };
+}
 
 export interface VideoSummary {
   id: number;
@@ -59,6 +102,7 @@ export interface SeriesSummary {
   id: number;
   title: string;
   slug: string;
+  description: string | null;
   thumbnailUrl: string | null;
   status: string;
   totalEpisodes: number;
@@ -69,6 +113,7 @@ export interface Genre {
   id: number;
   name: string;
   slug: string;
+  description: string | null;
   color: string | null;
   icon: string | null;
   sortOrder: number;
@@ -129,6 +174,33 @@ export const api = {
       list: (q?: string) => get<Tag[]>(`/api/admin/tags${q ? `?q=${encodeURIComponent(q)}` : ''}`),
       create: (name: string) => post<Tag>('/api/admin/tags', { name }),
       delete: (id: number) => del(`/api/admin/tags/${id}`),
+    },
+  },
+
+  // User (auth-required)
+  user: {
+    favorites: {
+      list: () => authGet<(VideoSummary & { favoritedAt: string })[]>('/api/user/favorites'),
+      check: (videoId: number) => authGet<{ favorited: boolean }>(`/api/user/favorites/${videoId}`),
+      add: (videoId: number) => authPost<{ ok: boolean }>(`/api/user/favorites/${videoId}`),
+      remove: (videoId: number) => authDelete(`/api/user/favorites/${videoId}`),
+    },
+    history: {
+      list: () => authGet<(VideoSummary & { watchedAt: string })[]>('/api/user/history'),
+      record: (videoId: number) => authPost<{ ok: boolean }>(`/api/user/history/${videoId}`),
+    },
+    follows: {
+      list: () => authGet<(SeriesSummary & { followedAt: string })[]>('/api/user/follows'),
+      check: (seriesId: number) => authGet<{ following: boolean }>(`/api/user/follows/${seriesId}`),
+      add: (seriesId: number) => authPost<{ ok: boolean }>(`/api/user/follows/${seriesId}`),
+      remove: (seriesId: number) => authDelete(`/api/user/follows/${seriesId}`),
+    },
+    comments: {
+      list: (videoId: number) => get<Comment[]>(`/api/videos/${videoId}/comments`),
+      post: (videoId: number, content: string) =>
+        authPost<Comment>(`/api/videos/${videoId}/comments`, { content }),
+      update: (id: number, content: string) => authPut<{ ok: boolean }>(`/api/comments/${id}`, { content }),
+      delete: (id: number) => authDelete(`/api/comments/${id}`),
     },
   },
 };
