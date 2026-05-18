@@ -2,6 +2,7 @@
   import '../app.css';
   import { onMount } from 'svelte';
   import Navbar from '$lib/components/Navbar.svelte';
+  import PwaPrompt from '$lib/components/PwaPrompt.svelte';
   import { auth } from '$lib/auth.svelte.js';
 
   let { children } = $props();
@@ -19,3 +20,4 @@
     <p class="mt-1 text-xs">Nội dung được nhúng từ YouTube. Mọi quyền thuộc về tác giả gốc.</p>
   </div>
 </footer>
+<PwaPrompt />
