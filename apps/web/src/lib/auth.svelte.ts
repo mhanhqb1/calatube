@@ -12,11 +12,14 @@ class AuthStore {
   user = $state<AuthUser | null>(null);
   accessToken = $state<string | null>(null);
   loading = $state(true);
+  private _initialized = false;
 
   get isLoggedIn() { return this.user !== null; }
   get isAdmin() { return this.user?.role === 'admin'; }
 
   async init() {
+    if (this._initialized) return;
+    this._initialized = true;
     const stored = sessionStorage.getItem('accessToken');
     if (stored) {
       this.accessToken = stored;

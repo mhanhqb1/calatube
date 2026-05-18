@@ -6,6 +6,9 @@ import adminChannelsRoutes from './channels.js';
 import adminTagsRoutes from './tags.js';
 
 export default async function adminRoutes(app: FastifyInstance) {
+  app.addHook('preHandler', app.authenticate);
+  app.addHook('preHandler', app.authorizeAdmin);
+
   await app.register(adminVideosRoutes);
   await app.register(adminSeriesRoutes);
   await app.register(adminGenresRoutes);

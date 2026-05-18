@@ -1,5 +1,6 @@
 <script lang="ts">
   import { page } from '$app/stores';
+  import { auth } from '$lib/auth.svelte.js';
 
   let { children } = $props();
 
@@ -13,30 +14,36 @@
   ];
 </script>
 
-<div class="flex min-h-[calc(100vh-56px)]">
-  <!-- Sidebar -->
-  <aside class="w-56 shrink-0 border-r border-[#1e1e2e] bg-[#0f0f1a] py-6 px-3 hidden md:block">
-    <p class="text-xs font-semibold text-[#6b7280] uppercase tracking-wider px-3 mb-3">Quản trị</p>
-    <nav class="space-y-0.5">
-      {#each navItems as item}
-        <a
-          href={item.href}
-          class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors
-            {$page.url.pathname === item.href
-              ? 'bg-[#7c3aed]/10 text-[#a78bfa]'
-              : 'text-[#9ca3af] hover:bg-[#1e1e2e] hover:text-[#e2e8f0]'}"
-        >
-          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d={item.icon}/>
-          </svg>
-          {item.label}
-        </a>
-      {/each}
-    </nav>
-  </aside>
-
-  <!-- Content -->
-  <div class="flex-1 min-w-0 overflow-auto">
-    {@render children()}
+{#if auth.loading}
+  <div class="flex items-center justify-center min-h-[calc(100vh-56px)]">
+    <div class="w-6 h-6 border-2 border-[#7c3aed] border-t-transparent rounded-full animate-spin"></div>
   </div>
-</div>
+{:else if auth.isAdmin}
+  <div class="flex min-h-[calc(100vh-56px)]">
+    <!-- Sidebar -->
+    <aside class="w-56 shrink-0 border-r border-[#1e1e2e] bg-[#0f0f1a] py-6 px-3 hidden md:block">
+      <p class="text-xs font-semibold text-[#6b7280] uppercase tracking-wider px-3 mb-3">Quản trị</p>
+      <nav class="space-y-0.5">
+        {#each navItems as item}
+          <a
+            href={item.href}
+            class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors
+              {$page.url.pathname === item.href
+                ? 'bg-[#7c3aed]/10 text-[#a78bfa]'
+                : 'text-[#9ca3af] hover:bg-[#1e1e2e] hover:text-[#e2e8f0]'}"
+          >
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d={item.icon}/>
+            </svg>
+            {item.label}
+          </a>
+        {/each}
+      </nav>
+    </aside>
+
+    <!-- Content -->
+    <div class="flex-1 min-w-0 overflow-auto">
+      {@render children()}
+    </div>
+  </div>
+{/if}

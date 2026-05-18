@@ -18,20 +18,6 @@ async function post<T>(path: string, body: unknown): Promise<T> {
   return res.json();
 }
 
-async function put<T>(path: string, body: unknown): Promise<T> {
-  const res = await fetch(`${BASE}${path}`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-  if (!res.ok) throw new Error(`${res.status} ${path}`);
-  return res.json();
-}
-
-async function del(path: string): Promise<void> {
-  await fetch(`${BASE}${path}`, { method: 'DELETE' });
-}
-
 // Auth-required fetch helpers
 async function authGet<T>(path: string): Promise<T> {
   const res = await auth.fetch(path);
@@ -143,37 +129,37 @@ export const api = {
       `/api/search?q=${encodeURIComponent(q)}${type ? `&type=${type}` : ''}&page=${page}`
     ),
 
-  // Admin
+  // Admin (requires admin role)
   admin: {
     videos: {
-      list: (page = 1) => get<{ videos: VideoDetail[]; page: number; limit: number }>(`/api/admin/videos?page=${page}`),
-      fetchMeta: (url: string) => post<{ youtubeId: string; title: string; thumbnail: string }>('/api/admin/videos/fetch-meta', { url }),
-      create: (body: Record<string, unknown>) => post<VideoDetail>('/api/admin/videos', body),
-      update: (id: number, body: Record<string, unknown>) => put<VideoDetail>(`/api/admin/videos/${id}`, body),
-      delete: (id: number) => del(`/api/admin/videos/${id}`),
+      list: (page = 1) => authGet<{ videos: VideoDetail[]; page: number; limit: number }>(`/api/admin/videos?page=${page}`),
+      fetchMeta: (url: string) => authPost<{ youtubeId: string; title: string; thumbnail: string }>('/api/admin/videos/fetch-meta', { url }),
+      create: (body: Record<string, unknown>) => authPost<VideoDetail>('/api/admin/videos', body),
+      update: (id: number, body: Record<string, unknown>) => authPut<VideoDetail>(`/api/admin/videos/${id}`, body),
+      delete: (id: number) => authDelete(`/api/admin/videos/${id}`),
     },
     series: {
-      list: () => get<SeriesSummary[]>('/api/admin/series'),
-      create: (body: Record<string, unknown>) => post<SeriesSummary>('/api/admin/series', body),
-      update: (id: number, body: Record<string, unknown>) => put<SeriesSummary>(`/api/admin/series/${id}`, body),
-      delete: (id: number) => del(`/api/admin/series/${id}`),
+      list: () => authGet<SeriesSummary[]>('/api/admin/series'),
+      create: (body: Record<string, unknown>) => authPost<SeriesSummary>('/api/admin/series', body),
+      update: (id: number, body: Record<string, unknown>) => authPut<SeriesSummary>(`/api/admin/series/${id}`, body),
+      delete: (id: number) => authDelete(`/api/admin/series/${id}`),
     },
     genres: {
-      list: () => get<Genre[]>('/api/admin/genres'),
-      create: (body: Record<string, unknown>) => post<Genre>('/api/admin/genres', body),
-      update: (id: number, body: Record<string, unknown>) => put<Genre>(`/api/admin/genres/${id}`, body),
-      delete: (id: number) => del(`/api/admin/genres/${id}`),
+      list: () => authGet<Genre[]>('/api/admin/genres'),
+      create: (body: Record<string, unknown>) => authPost<Genre>('/api/admin/genres', body),
+      update: (id: number, body: Record<string, unknown>) => authPut<Genre>(`/api/admin/genres/${id}`, body),
+      delete: (id: number) => authDelete(`/api/admin/genres/${id}`),
     },
     channels: {
-      list: () => get<Channel[]>('/api/admin/channels'),
-      create: (body: Record<string, unknown>) => post<Channel>('/api/admin/channels', body),
-      update: (id: number, body: Record<string, unknown>) => put<Channel>(`/api/admin/channels/${id}`, body),
-      delete: (id: number) => del(`/api/admin/channels/${id}`),
+      list: () => authGet<Channel[]>('/api/admin/channels'),
+      create: (body: Record<string, unknown>) => authPost<Channel>('/api/admin/channels', body),
+      update: (id: number, body: Record<string, unknown>) => authPut<Channel>(`/api/admin/channels/${id}`, body),
+      delete: (id: number) => authDelete(`/api/admin/channels/${id}`),
     },
     tags: {
-      list: (q?: string) => get<Tag[]>(`/api/admin/tags${q ? `?q=${encodeURIComponent(q)}` : ''}`),
-      create: (name: string) => post<Tag>('/api/admin/tags', { name }),
-      delete: (id: number) => del(`/api/admin/tags/${id}`),
+      list: (q?: string) => authGet<Tag[]>(`/api/admin/tags${q ? `?q=${encodeURIComponent(q)}` : ''}`),
+      create: (name: string) => authPost<Tag>('/api/admin/tags', { name }),
+      delete: (id: number) => authDelete(`/api/admin/tags/${id}`),
     },
   },
 

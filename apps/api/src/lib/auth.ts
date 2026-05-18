@@ -16,6 +16,7 @@ declare module '@fastify/jwt' {
 declare module 'fastify' {
   interface FastifyInstance {
     authenticate: (req: FastifyRequest, reply: FastifyReply) => Promise<void>;
+    authorizeAdmin: (req: FastifyRequest, reply: FastifyReply) => Promise<void>;
   }
 }
 
@@ -30,6 +31,12 @@ export function registerAuth(app: FastifyInstance) {
       await req.jwtVerify();
     } catch {
       reply.code(401).send({ error: 'Unauthorized' });
+    }
+  });
+
+  app.decorate('authorizeAdmin', async (req: FastifyRequest, reply: FastifyReply) => {
+    if (req.user?.role !== 'admin') {
+      reply.code(403).send({ error: 'Forbidden' });
     }
   });
 }
